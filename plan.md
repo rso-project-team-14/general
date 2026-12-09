@@ -1,6 +1,6 @@
 # Butterfly Give: Project Plan
 
-<!-- sha256: 23e237c0af42cecb5f290d9ba240c572279362ba0a5a3bd613c868d92cf468ea -->
+<!-- sha256: 5c4eae01628faea8706181ae6ef1616e93bb1e7c6474c4b481d1fd5ccd31a86d -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -106,7 +106,7 @@ Every Go service has the same internal structure in its own repository. The code
 - `internal/http` is the HTTP side: the router, the handlers, the middleware, and the endpoints. A handler only translates between HTTP and the logic. It holds no rules.
 - `internal/store` is the database side. It implements the interface that `domain` defines. Because the logic only sees the interface, a test can replace the store with a mock. When the service starts, the store also applies the migrations from the `migrations/` directory.
 - `internal/client` is the outgoing calls, to other services or to outside. It only makes the call: it builds the request, sets timeouts, passes the `X-Request-ID` header on, and turns the response into the logic's own types and errors. It holds no rules. Like the store, it implements an interface that `domain` defines, so a test can replace it with a mock. With several targets it gets one subdirectory per target, such as `client/challenge/`.
-- `internal/config` reads the configuration variables from 1.6 and hands them to the other parts.
+- `internal/config` reads and validates the configuration variables from 1.6 and hands them to the other parts.
 - Dependencies point one way: `http` calls `domain`, and `domain` calls the store and the clients through interfaces that it defines. `store`, `client`, and `domain` know nothing about `http`, and `domain` does not import the `store` or `client` packages. `main.go` connects the parts: it creates the store and the clients and passes them to the logic, and passes the logic to the HTTP side. A handler never uses the store or a client directly, so even the readiness check goes through the logic.
 - All Go code except `main.go` is under `internal/`, so other modules cannot import it. A package at the repository root, outside `internal/`, would be added only to publish something to other modules on purpose (see 1.12 item 14).
 - Directories for later needs (for example RabbitMQ messaging, which follows the same pattern as the store and the clients) are added next to the ones above when they are needed.
@@ -146,13 +146,29 @@ TBD
 ### 1.6 Runtime conventions (apply to every service)
 
 - **Ports:** HTTP on 8080 inside the container. Ports are set through the Kubernetes Service, not hard-coded elsewhere.
-- **Base path:** inside a service, REST endpoints live under `/api/v1/...`, so every service has the same paths, for example `/api/v1/ping`. From outside, the gateway adds the service name to the path (see 1.10).
+- **Base path and API versioning:** inside a service, REST endpoints live under `/api/v1/...`, so every service has the same paths, for example `/api/v1/ping`. From outside, the path is `/api/<service>/v1/...`: the gateway adds the service name to the path (see 1.10).
+  - The major API version is part of the URL (`v1`, `v2`, ...).
+  - A breaking change needs a new major version. Backward-compatible changes stay in the current version.
+  - Each service versions its API on its own. A new version of one service does not change the version of the others.
+  - An older version stays available until all of its consumers have moved to the new one.
+  - The health endpoints are not versioned.
+  - The service's OpenAPI spec is kept in sync with the implementation (see 1.4).
 - **Health:** three endpoints, one for each Kubernetes probe type.
   - `GET /health/started`: the service finished starting (configuration loaded, migrations applied, connections made, and for `participation` the challenge bootstrap complete). Until it succeeds, Kubernetes does not run the other two probes.
   - `GET /health/ready`: the service can handle requests now (its database and RabbitMQ are reachable). If it fails, the pod gets no traffic but is not restarted.
   - `GET /health/live`: the process is alive and not stuck. It checks no dependencies. If it fails, the container is restarted.
-- **Configuration variables (per service):** `PORT`, `DATABASE_URL`, `RABBITMQ_URL`, `LOG_LEVEL`, `SERVICE_NAME`. `DATABASE_URL` is a PostgreSQL connection string, except in `challenge`, where it is a MongoDB connection string.
-- **Logging:** structured JSON logs to stdout. Each request has an `X-Request-ID` header. It is generated at the edge if missing, returned in responses, and included in every log line.
+- **Configuration:** the services follow the Twelve-Factor App approach to configuration: everything that differs between environments comes from environment variables.
+  - Variables (per service): `PORT`, `DATABASE_URL`, `RABBITMQ_URL`, `LOG_LEVEL`, `SERVICE_NAME`. `DATABASE_URL` is a PostgreSQL connection string, except in `challenge`, where it is a MongoDB connection string.
+  - `internal/config` reads the variables into a typed `Config` struct and validates it at startup. If a required value is missing or invalid, the service fails fast: it logs the error and exits. A value is required only if the service uses it at its current stage, so a service that does not connect to RabbitMQ yet does not need `RABBITMQ_URL`.
+  - For local development the variables come from the environment or from an optional `.env` file. Only a `.env.example` with placeholder values is committed, never a `.env`.
+  - In Kubernetes the variables come from ConfigMaps and Secrets (see 1.9 and 1.10).
+  - No configuration server, Azure App Configuration, or separately managed etcd instance is used at this stage.
+- **Logging:** structured JSON logs to stdout, written with Go's standard `log/slog` library.
+  - The log level is set with `LOG_LEVEL`.
+  - Log lines use the same field names in every service, where they apply: `time`, `level`, `service`, `msg`, `request_id`, `method`, `path`, `status`, `duration_ms`. `msg` is the message field, the default name in `log/slog`.
+  - Each request has an `X-Request-ID` header. It is generated at the edge if missing, returned in responses, passed on in calls to other services, and included in every request-related log line as `request_id`.
+  - Credentials, tokens, and sensitive user data are never logged.
+  - Logging to stdout does not depend on where the logs are collected. Centralized logging is an open decision (see 1.12 item 15). Until it is in place, `kubectl logs` is used for debugging.
 - **Errors:** RFC 7807 `application/problem+json` for all 4xx and 5xx responses.
 - **Timestamps:** UTC, ISO 8601 with `Z`.
 - **IDs:** UUID v4 for all entities.
@@ -233,7 +249,9 @@ The open questions about this design are in 1.12 (items 10, 11, and 12).
 - One Helm chart per service, plus an umbrella chart that deploys all of them together.
 - Resources per container: small requests and limits, enough to fit a student-sized AKS node pool.
 - Startup, readiness, and liveness probes use `/health/started`, `/health/ready`, and `/health/live`.
-- Configuration in ConfigMaps, credentials in Secrets, both referenced from the Deployment. The image itself carries no environment-specific values.
+- Configuration in ConfigMaps, credentials in Secrets, both referenced from the Deployment. The image itself carries no environment-specific values, so the same image runs in every environment.
+- Environment-specific configuration is kept in the Helm values of each environment. Actual secrets are never stored in Git (see 1.9).
+- Changes to environment-based configuration must trigger a rolling update of the affected Deployment so that the pods receive the new values.
 - **Gateway API with Envoy, not an Ingress.** The nginx Ingress controller is not used, because it is no longer supported. The cluster entry point is a Kubernetes Gateway API `Gateway`, with Envoy as the implementation behind it. `HTTPRoute` resources route `/` to the frontend and `/api/<service>/` to the matching service, where `<service>` is the short name from 1.3 (`company-membership`, `challenge`, `participation`, or `donation-impact`). The gateway rewrites the path before it reaches the service: it removes the service name, so `/api/challenge/v1/ping` arrives at the `challenge` service as `/api/v1/ping`. The services themselves never see the service name in the path. The frontend container still serves its static files with its own nginx, which is unrelated to the Ingress controller.
 - **PostgreSQL and MongoDB are managed services**, not run inside the cluster. The Helm charts therefore deploy no database. Each service gets its connection string and credentials from a Kubernetes Secret. Which managed products are used is still to be chosen.
 - **RabbitMQ hosting is an open decision**, see 1.12 item 2.
@@ -243,9 +261,9 @@ The open questions about this design are in 1.12 (items 10, 11, and 12).
 GitHub Actions builds, tests, and deploys the system. Deployments target two **GitHub Environments**, `staging` and `production`. Each environment holds its own secrets, variables, and optional protection rules (such as required reviewers), so the same workflow deploys to either one. See 1.13 for the branching model.
 
 GitHub Actions workflows:
-1. **On pull request:** lint, unit tests, OpenAPI validation, Docker build (no push).
-2. **On merge to main:** build and tag images, push to the container registry, and deploy to the `staging` environment with `helm upgrade --install`.
-3. **Promotion to production:** the same image tags that passed in `staging` are deployed to the `production` environment. The `production` environment can require an approval before the job runs.
+1. **On pull request:** lint, unit tests, OpenAPI validation, Docker build (no push). Once these workflows exist, they are required checks for merging (see 1.13).
+2. **On merge to main:** build and tag images, push to the container registry, and deploy to the `staging` environment with `helm upgrade --install`. Deployment to `staging` is automatic.
+3. **Promotion to production:** the same image tags that passed in `staging` are deployed to the `production` environment. Promotion is manual: it never happens automatically after a deploy to `staging`.
 4. **Manual:** deploy a chosen image tag to a chosen environment (`staging` or `production`).
 
 Container registry: **open decision**. Default assumption: Azure Container Registry.
@@ -268,6 +286,8 @@ These need an answer from the team or the course staff.
 12. **Replication details (proposed defaults in brackets):** event granularity [one `ChallengePublished` event with the contract fields per new version]. Events for edit, close, and withdraw [not decided; a withdrawn or closed challenge needs some event, otherwise `participation` keeps accepting it]. Order and duplicates [apply only if the version is higher]. Snapshot endpoint shape [paginated, latest version of every challenge, optional filter by company]. Startup [`participation` not started until the bootstrap is complete].
 13. **Where do the deployment files live?** The umbrella Helm chart and the local docker-compose stack need a home: a new `deploy` repository, or each service repository with its own chart plus one repository for the umbrella chart. They do not go into `general`, which is documentation only.
 14. **Shared client code:** should a service publish a client for the others to import (a package at its repository root, or a small separate module)? Today each service writes its own `internal/client` against the contract in `api/`, which shares no code and keeps the repositories independent, and that stays the default. Whether code is shared between repositories is discussed in issue #6.
+15. **Centralized logging:** the services log to stdout (see 1.6), but where the logs are collected is still to be chosen, mainly by cost. Azure Monitor / Log Analytics is evaluated first because it integrates with AKS. Grafana Loki is the alternative. Centralized logging, including log-based alerts, is required for the corresponding project criterion.
+16. **Secret management in production:** for now the credentials live in Kubernetes Secrets (see 1.9). Azure Key Vault with Workload Identity and the Secrets Store CSI Driver is a possible later solution for production. It is not decided.
 
 ### 1.13 Git workflow and environments
 
@@ -296,10 +316,15 @@ These need an answer from the team or the course staff.
 - Deployment and release do not need to be decoupled in this project, and flags would make the code harder to read.
 - Unfinished work stays on its branch until it is ready to merge, so branches must stay small and short-lived.
 
-**Still to be agreed in issue #5** (the issue only settled the model above):
-- Pull request and review rules (required approvals, required checks, merge method).
-- Commit format. Conventional Commits is already assumed in #5.
-- Whether promotion from `staging` to `production` needs a manual approval (required reviewers) or is automatic.
+**Pull requests and merging:**
+- No direct pushes to `main`. Every change goes through a pull request.
+- A pull request needs one approval before it is merged.
+- Once CI/CD is set up, its checks (see 1.11) must pass before a pull request is merged.
+- Pull requests are merged with squash and merge. The merged branch is deleted automatically.
+- Commit messages and pull request titles follow Conventional Commits. The pull request title is used as the squash commit message on `main`.
+- Deployment to `staging` is automatic, and promotion to `production` is manual (see 1.11).
+
+These rules are agreed, but the GitHub settings and CI/CD checks that enforce them (branch protection, required checks, automatic branch deletion) are not configured in every repository yet.
 
 ### 1.14 CLAUDE.md in every repository
 

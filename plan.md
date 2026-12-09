@@ -1,6 +1,6 @@
-# Butterfly Give: Project Plan
+# Mi: Project Plan
 
-<!-- sha256: 4b78b7d266c005395addf58a33f3c70fc75200db55592ab5931b147b1247bfc9 -->
+<!-- sha256: b1d949275b7cc8053a47dfd55bf834377f45a53e442ba39ecbe499d8d74143a0 -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -10,7 +10,7 @@ This plan is a living document. Infrastructure is shared by every microservice. 
 
 ### 1.1 Product summary
 
-Butterfly Give is a cloud-native prototype that connects companies, their employees, and charity organizations. A company creates a charity challenge (for example, a short survey) with a goal and a budget. Employees complete challenges in the web UI. Successful completions advance the shared progress and can trigger a donation to a selected organization. Users see their own challenges and impact. Companies see aggregated results only, never the names of individual employees.
+Mi is a cloud-native prototype that connects companies, their employees, and charity organizations. A company creates a charity challenge (for example, a short survey) with a goal and a budget. Employees complete challenges in the web UI. Successful completions advance the shared progress and can trigger a donation to a selected organization. Users see their own challenges and impact. Companies see aggregated results only, never the names of individual employees.
 
 ### 1.2 Technology stack
 
@@ -72,7 +72,9 @@ general/
 ├── scripts/
 │   └── doc-hash.sh                 # recalculates and checks the content hash on line 3 of every document
 ├── plan.md                         # this file
-├── RSO_Ekipa14_Butterfly.pdf       # the original project brief (Slovenian)
+├── kind/
+│   └── cluster.yaml                # shared definition of the local kind cluster (see 1.5)
+├── charts/                         # shared Helm charts: umbrella chart, gateway, namespace (see 1.10)
 ├── docs/
 │   └── stages/                     # one document per delivery stage
 │       ├── stage-1-demo.md
@@ -144,7 +146,7 @@ The `bin/` directory is not committed. The frontend is not a Go project, so this
 Local development is set up in a Kubernetes cluster created with [kind](https://kind.sigs.k8s.io/) (Kubernetes in Docker), so local runs use the same Kubernetes resources and Helm charts as AKS instead of a separate docker-compose stack. The step-by-step instructions for local development are an open decision, see 1.12 item 16.
 
 - **One shared definition.** The cluster is defined once, in `kind/cluster.yaml` in `general`, so every team member and every repository gets the same cluster. It is shared infrastructure, not the code of one service, which is why it lives here. A service repository does not keep its own cluster definition.
-- **Reproducible.** The node image is pinned by version and digest. Everyone uses the same cluster name, `butterfly`. A change to the cluster definition is a change to this plan and gets a changelog entry.
+- **Reproducible.** The node image is pinned by version and digest. Everyone uses the same cluster name, `mi`. A change to the cluster definition is a change to this plan and gets a changelog entry.
 - **Shape.** One control-plane node and one worker node, so workloads are scheduled on a worker as in AKS while the cluster still fits on a laptop.
 - **Kubernetes version.** The node image is the default of kind v0.33.0 (Kubernetes 1.37). Once the AKS version is chosen, the node image is pinned to the same minor version.
 - **Entry point.** The cluster entry point is the same Gateway API `Gateway` with Envoy as in AKS (see 1.10). Locally it is exposed as a NodePort Service on the fixed ports 30080 (HTTP) and 30443 (HTTPS), which the cluster maps to `localhost:8080` and `localhost:8443`. The Helm values for the local environment must use these NodePorts. The cluster binds the ports only on `127.0.0.1`, so it is not reachable from the network.
@@ -188,11 +190,11 @@ Local development is set up in a Kubernetes cluster created with [kind](https://
 > **Not finished.** This plan for the RabbitMQ events is a first draft and will surely be reworked. Treat the exchange, routing keys, event names, payloads, and delivery rules below as provisional.
 
 - **Broker:** RabbitMQ.
-- **Exchange:** one topic exchange `butterfly.events`, durable.
+- **Exchange:** one topic exchange `mi.events`, durable.
 - **Routing keys:** `challenge.completed` and `donation.authorized`.
 - **Delivery:** at-least-once. Every consumer must be idempotent.
 - **Queues:** one durable queue per consuming service, bound to the routing keys it needs. For example, `challenge.challenge-completed`.
-- **Failures:** each queue has a dead-letter exchange `butterfly.events.dlx`. Messages that fail after 3 retries go there and are logged.
+- **Failures:** each queue has a dead-letter exchange `mi.events.dlx`. Messages that fail after 3 retries go there and are logged.
 - **Idempotency:** every consumer keeps a `processed_events(event_id PRIMARY KEY, processed_at)` table in its own database (a `processed_events` collection with `event_id` as `_id` in `challenge_db`). The event is applied and recorded in the same transaction.
 
 Event envelope (JSON, every event):

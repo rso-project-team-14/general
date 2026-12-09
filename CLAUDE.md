@@ -4,7 +4,7 @@ This is the `general` repository of the Butterfly Give project (team 14).
 
 ## What this repository is
 
-`general` is **only for documentation and planning**. It holds the overall structure of the system, the shared documentation, and the API contracts that are defined **before** implementation. It contains **no implementation code**. Every microservice has its own repository, and the frontend has its own repository too.
+`general` is **for documentation and planning**. It holds the overall structure of the system, the shared documentation, and the API contracts that are defined **before** implementation. It contains **no implementation code**. The only configuration it holds is the Kubernetes files shared by the whole system (`kind/` and `charts/`). Every microservice has its own repository, and the frontend has its own repository too.
 
 ### What belongs here
 - `plan.md`: the project plan. Shared infrastructure first, service internals and delivery stages at the end.
@@ -12,10 +12,12 @@ This is the `general` repository of the Butterfly Give project (team 14).
 - `api/`: the planned API contracts between the microservices (endpoints, request and response shapes, event payloads), written before implementation. These are contract documents, not OpenAPI specs.
 - `changelog/`: a historical record of every change to the files above, one file per entry, for people (see below).
 - `scripts/`: small tools for maintaining the documents, such as `scripts/doc-hash.sh` (see "Document hashes").
+- `kind/`: the shared definition of the local Kubernetes cluster (`kind/cluster.yaml`), see `plan.md` section 1.5.
+- `charts/`: the Helm charts shared by the whole system: the umbrella chart and the resources no single service owns, such as the Gateway API `Gateway` and the Envoy Gateway configuration. Which files go here and which go into the service repositories is decided in `plan.md` section 1.10.
 - Overall project management: GitHub issues that concern the whole project (agreements, practices, estimates, design).
 
 ### What does not belong here
-- Service or frontend source code, Dockerfiles, Helm charts, or CI pipelines of a specific repository.
+- Service or frontend source code, Dockerfiles, the Helm chart of a single service (including its values per environment), or CI pipelines of a specific repository.
 - OpenAPI specs. Once a service is implemented, its OpenAPI spec lives in the service repository, and **that spec and the code are the truth**. The contract here is the plan it was built from.
 - Service-specific issues. They go to the repository of that service.
 

@@ -1,6 +1,6 @@
 # Butterfly Give: Project Plan
 
-<!-- sha256: 5c4eae01628faea8706181ae6ef1616e93bb1e7c6474c4b481d1fd5ccd31a86d -->
+<!-- sha256: 4b78b7d266c005395addf58a33f3c70fc75200db55592ab5931b147b1247bfc9 -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -50,14 +50,14 @@ There is no monorepo. Every microservice has its own repository, the frontend ha
 
 | Repository | Content |
 |---|---|
-| `general` | Documentation: plan, stage documents, planned API contracts, changelog, project-wide issues. No implementation code (see `CLAUDE.md`) |
+| `general` | Documentation: plan, stage documents, planned API contracts, changelog, project-wide issues, and the shared Kubernetes files: the local cluster definition (`kind/`, see 1.5) and the shared Helm charts (`charts/`, see 1.10). No implementation code (see `CLAUDE.md`) |
 | `company-service` | `company-membership` service |
 | `challenge-service` | `challenge` service |
 | `participation-service` | `participation` service |
 | `impact-service` | `donation-impact` service |
 | `frontend` | React + TypeScript frontend (repository to be created) |
 
-Where the deployment files (Helm charts, local docker-compose stack) live is an open decision, see 1.12 item 13.
+Kubernetes files that are shared by the whole system live in `general`. Files that belong to one service live in that service's repository. The split is in 1.10.
 
 **Source of truth for API contracts**
 - Before implementation, the planned contract lives in `general` (`api/`). It is a contract document, not an OpenAPI spec.
@@ -108,7 +108,7 @@ Every Go service has the same internal structure in its own repository. The code
 - `internal/client` is the outgoing calls, to other services or to outside. It only makes the call: it builds the request, sets timeouts, passes the `X-Request-ID` header on, and turns the response into the logic's own types and errors. It holds no rules. Like the store, it implements an interface that `domain` defines, so a test can replace it with a mock. With several targets it gets one subdirectory per target, such as `client/challenge/`.
 - `internal/config` reads and validates the configuration variables from 1.6 and hands them to the other parts.
 - Dependencies point one way: `http` calls `domain`, and `domain` calls the store and the clients through interfaces that it defines. `store`, `client`, and `domain` know nothing about `http`, and `domain` does not import the `store` or `client` packages. `main.go` connects the parts: it creates the store and the clients and passes them to the logic, and passes the logic to the HTTP side. A handler never uses the store or a client directly, so even the readiness check goes through the logic.
-- All Go code except `main.go` is under `internal/`, so other modules cannot import it. A package at the repository root, outside `internal/`, would be added only to publish something to other modules on purpose (see 1.12 item 14).
+- All Go code except `main.go` is under `internal/`, so other modules cannot import it. A package at the repository root, outside `internal/`, would be added only to publish something to other modules on purpose (see 1.12 item 13).
 - Directories for later needs (for example RabbitMQ messaging, which follows the same pattern as the store and the clients) are added next to the ones above when they are needed.
 - Adding an endpoint means adding the logic to `domain` and a handler and a route to `http`. `main.go` and the other directories stay as they are. The frontend is not a Go project and has its own layout.
 
@@ -141,7 +141,16 @@ The `bin/` directory is not committed. The frontend is not a Go project, so this
 
 ### 1.5 Local development environment
 
-TBD
+Local development is set up in a Kubernetes cluster created with [kind](https://kind.sigs.k8s.io/) (Kubernetes in Docker), so local runs use the same Kubernetes resources and Helm charts as AKS instead of a separate docker-compose stack. The step-by-step instructions for local development are an open decision, see 1.12 item 16.
+
+- **One shared definition.** The cluster is defined once, in `kind/cluster.yaml` in `general`, so every team member and every repository gets the same cluster. It is shared infrastructure, not the code of one service, which is why it lives here. A service repository does not keep its own cluster definition.
+- **Reproducible.** The node image is pinned by version and digest. Everyone uses the same cluster name, `butterfly`. A change to the cluster definition is a change to this plan and gets a changelog entry.
+- **Shape.** One control-plane node and one worker node, so workloads are scheduled on a worker as in AKS while the cluster still fits on a laptop.
+- **Kubernetes version.** The node image is the default of kind v0.33.0 (Kubernetes 1.37). Once the AKS version is chosen, the node image is pinned to the same minor version.
+- **Entry point.** The cluster entry point is the same Gateway API `Gateway` with Envoy as in AKS (see 1.10). Locally it is exposed as a NodePort Service on the fixed ports 30080 (HTTP) and 30443 (HTTPS), which the cluster maps to `localhost:8080` and `localhost:8443`. The Helm values for the local environment must use these NodePorts. The cluster binds the ports only on `127.0.0.1`, so it is not reachable from the network.
+- **Cluster only.** The cluster definition creates the cluster and nothing else. Envoy Gateway and the services are installed with the Helm charts (see 1.10).
+- **Databases.** No database runs in the local cluster. PostgreSQL and MongoDB are the managed instances in the cloud (see 1.10), and each of them has a dev database for every service it holds, used only from local kind clusters. The staging and production deployments never use the dev databases, and a local cluster never connects to the staging or production databases. The dev databases have their own credentials, which give access to the dev databases only and are never stored in Git (see 1.9). The dev databases are shared by the whole team, so their data is test data only.
+- **RabbitMQ.** How RabbitMQ is reached from the local cluster follows from where it is hosted, see 1.12 item 2.
 
 ### 1.6 Runtime conventions (apply to every service)
 
@@ -168,7 +177,7 @@ TBD
   - Log lines use the same field names in every service, where they apply: `time`, `level`, `service`, `msg`, `request_id`, `method`, `path`, `status`, `duration_ms`. `msg` is the message field, the default name in `log/slog`.
   - Each request has an `X-Request-ID` header. It is generated at the edge if missing, returned in responses, passed on in calls to other services, and included in every request-related log line as `request_id`.
   - Credentials, tokens, and sensitive user data are never logged.
-  - Logging to stdout does not depend on where the logs are collected. Centralized logging is an open decision (see 1.12 item 15). Until it is in place, `kubectl logs` is used for debugging.
+  - Logging to stdout does not depend on where the logs are collected. Centralized logging is an open decision (see 1.12 item 14). Until it is in place, `kubectl logs` is used for debugging.
 - **Errors:** RFC 7807 `application/problem+json` for all 4xx and 5xx responses.
 - **Timestamps:** UTC, ISO 8601 with `Z`.
 - **IDs:** UUID v4 for all entities.
@@ -227,7 +236,7 @@ The open questions about this design are in 1.12 (items 10, 11, and 12).
 
 ### 1.8 Data ownership and schema rules
 
-- One logical database per service. The three PostgreSQL databases live in the same PostgreSQL instance locally and in AKS. `challenge_db` lives in a separate MongoDB instance. Each service has its own credentials with access to its own database only.
+- One logical database per service. The three PostgreSQL databases live in the same managed PostgreSQL instance. The dev databases for local development are in the same managed instances (see 1.5). `challenge_db` lives in a separate MongoDB instance. Each service has its own credentials with access to its own database only.
 - PostgreSQL schema changes go through versioned migration files in each service's `migrations/` folder, applied at startup.
 - MongoDB (`challenge_db`) has no fixed table schema, so the flexible challenge shape is allowed. Fields every challenge must have (type, validity period, goal, budget, amount per success) are enforced by a MongoDB JSON Schema validator on the `challenges` collection. Challenge-specific content (for example survey questions) can vary per challenge. Indexes are created at startup.
 - **No coupling between databases.** Services share no tables and no schema, and how `challenge` stores a challenge internally is private to it. What one service sends to another is defined by a **fixed contract** in `api/` (endpoint shapes and event payloads). A consumer receives only the data it needs and keeps it in its own tables, shaped for its own use.
@@ -247,6 +256,10 @@ The open questions about this design are in 1.12 (items 10, 11, and 12).
 
 - One Deployment and one Service per microservice and one for the frontend.
 - One Helm chart per service, plus an umbrella chart that deploys all of them together.
+- **Where the Kubernetes files live.** Files shared by the whole system live in `general`, under `charts/`. Files that belong to one service live in that service's repository, next to its code.
+  - **In `general`:** the umbrella chart, and the shared resources that no single service owns: the Gateway API `GatewayClass` and `Gateway`, the Envoy Gateway configuration (including the NodePort setup for the local cluster, see 1.5), and the namespace. The local cluster definition is also here (`kind/`, see 1.5).
+  - **In each service repository (and in `frontend`):** the chart of that service: its Deployment, Service, ConfigMap, the `HTTPRoute` for its own path, and its values per environment (local, `staging`, `production`). The `HTTPRoute` attaches to the shared `Gateway` from `general`, so a service never defines its own gateway.
+  - The umbrella chart uses the service charts as dependencies, so each service repository publishes its chart as a versioned package. Where they are published follows the container registry decision in 1.11.
 - Resources per container: small requests and limits, enough to fit a student-sized AKS node pool.
 - Startup, readiness, and liveness probes use `/health/started`, `/health/ready`, and `/health/live`.
 - Configuration in ConfigMaps, credentials in Secrets, both referenced from the Deployment. The image itself carries no environment-specific values, so the same image runs in every environment.
@@ -273,7 +286,7 @@ Container registry: **open decision**. Default assumption: Azure Container Regis
 These need an answer from the team or the course staff.
 
 1. **Authentication:** Options are (a) a simple login in the Company & Membership service with JWT issued by that service, (b) an external identity provider such as Microsoft Entra ID. Not needed for Stage 1.
-2. **Hosting of the data services:** PostgreSQL and MongoDB are already decided as managed services (see 1.10), but which managed products to use is still to be chosen. RabbitMQ hosting is also still to be decided: run it inside the cluster (installed with Helm or an operator), or use a managed RabbitMQ service from a third party.
+2. **Hosting of the data services:** PostgreSQL and MongoDB are already decided as managed services (see 1.10), but which managed products to use is still to be chosen. RabbitMQ hosting is also still to be decided: run it inside the cluster (installed with Helm or an operator), or use a managed RabbitMQ service from a third party. The answer also decides how RabbitMQ is reached from the local kind cluster (see 1.5).
 3. **Infrastructure as code:** plain Azure CLI scripts, or Terraform / Bicep for the AKS cluster.
 4. **Charity organizations:** seeded data only, or an admin endpoint to add them. Not needed for Stage 1.
 5. **Currency:** single currency (EUR) or multiple. Default assumption: EUR only.
@@ -284,10 +297,10 @@ These need an answer from the team or the course staff.
 10. **Stale copy in `participation`:** the copy of the challenges is eventually consistent. How long a gap is acceptable between a challenge being created or closed in `challenge` and `participation` knowing about it? Is a periodic re-sync from the snapshot endpoint needed as a safety net, or is the snapshot at startup enough?
 11. **Shape of the contract and new challenge types:** the `ChallengePublished` contract is fixed, and `participation` stores it in normal columns. Challenges can still differ in content (survey questions now, other types later). How are the questions and validation rules expressed as fixed fields? And how is a new challenge type added later, for example as a new contract version that `participation` handles next to the old one? Survey is the only type for now.
 12. **Replication details (proposed defaults in brackets):** event granularity [one `ChallengePublished` event with the contract fields per new version]. Events for edit, close, and withdraw [not decided; a withdrawn or closed challenge needs some event, otherwise `participation` keeps accepting it]. Order and duplicates [apply only if the version is higher]. Snapshot endpoint shape [paginated, latest version of every challenge, optional filter by company]. Startup [`participation` not started until the bootstrap is complete].
-13. **Where do the deployment files live?** The umbrella Helm chart and the local docker-compose stack need a home: a new `deploy` repository, or each service repository with its own chart plus one repository for the umbrella chart. They do not go into `general`, which is documentation only.
-14. **Shared client code:** should a service publish a client for the others to import (a package at its repository root, or a small separate module)? Today each service writes its own `internal/client` against the contract in `api/`, which shares no code and keeps the repositories independent, and that stays the default. Whether code is shared between repositories is discussed in issue #6.
-15. **Centralized logging:** the services log to stdout (see 1.6), but where the logs are collected is still to be chosen, mainly by cost. Azure Monitor / Log Analytics is evaluated first because it integrates with AKS. Grafana Loki is the alternative. Centralized logging, including log-based alerts, is required for the corresponding project criterion.
-16. **Secret management in production:** for now the credentials live in Kubernetes Secrets (see 1.9). Azure Key Vault with Workload Identity and the Secrets Store CSI Driver is a possible later solution for production. It is not decided.
+13. **Shared client code:** should a service publish a client for the others to import (a package at its repository root, or a small separate module)? Today each service writes its own `internal/client` against the contract in `api/`, which shares no code and keeps the repositories independent, and that stays the default. Whether code is shared between repositories is discussed in issue #6.
+14. **Centralized logging:** the services log to stdout (see 1.6), but where the logs are collected is still to be chosen, mainly by cost. Azure Monitor / Log Analytics is evaluated first because it integrates with AKS. Grafana Loki is the alternative. Centralized logging, including log-based alerts, is required for the corresponding project criterion.
+15. **Secret management in production:** for now the credentials live in Kubernetes Secrets (see 1.9). Azure Key Vault with Workload Identity and the Secrets Store CSI Driver is a possible later solution for production. It is not decided.
+16. **Instructions for local development:** local development runs in the kind cluster (see 1.5), but the instructions are still to be written: creating the cluster, building the images and loading them into it, installing the shared and service charts, and connecting to the dev databases. Where the instructions live is part of this decision.
 
 ### 1.13 Git workflow and environments
 
@@ -372,7 +385,7 @@ A service's `CLAUDE.md` should contain:
 2. **Link to `general`.** The repository `rso-project-team-14/general`, where the plan lives, with a pointer to `plan.md` as the source of truth. Nothing more. In particular, no summary of the plan, and no restating of the git workflow, which is in 1.13.
 3. **Dependencies on `general` (required).** A table of the files in `general` that this repository depends on, each with a link and the hash recorded when the file was last read in full. The files are `plan.md`, the API contracts it depends on (its own and those of the services it talks to), and the stage document it is implementing. The suggested text below defines how the hashes are checked.
 4. **Repository specifics.** Only what is specific to this repository and is not in the plan: the language version, the internal layout of the repository, deviations from the conventions in 1.6, and implementation choices for the events and data rules in 1.7 and 1.8. Never restate a convention or rule from the plan (for example UUID v4, the port, the health endpoints, money in cents, the database-per-service rule). If this repository has to differ from the plan, say so here as a deviation, and report it as a change in `general`.
-5. **Commands.** Only the commands beyond the Makefile targets in 1.4 (`make build` and `make test`), such as how to lint and run. Migrations are applied at startup, so there is no command for them. Marked TBD until local development (1.5) is decided.
+5. **Commands.** Only the commands beyond the Makefile targets in 1.4 (`make build` and `make test`), such as how to lint and run. Migrations are applied at startup, so there is no command for them. Marked TBD until the instructions for local development (1.12 item 16) are decided.
 6. **Rules for Claude.** Only rules about behavior that are not in the plan:
     - Stay within this service's responsibility.
     - Do not resolve an open decision from 1.12 silently. Raise it as an issue or a change in `general`.

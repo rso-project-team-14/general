@@ -1,0 +1,29 @@
+# Local Kubernetes cluster of Butterfly Give, run with kind.
+# What it is for and what it contains: plan.md section 1.5.
+#
+#   kind create cluster --config kind/cluster.yaml
+#   kind delete cluster --name butterfly
+#
+# The node image is pinned by version and digest, so every team member gets
+# the same cluster. Change it only together with plan.md section 1.5.
+#
+# The gateway is reached from the host through fixed NodePorts:
+#   http://localhost:8080   -> NodePort 30080
+#   https://localhost:8443  -> NodePort 30443
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: butterfly
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 8080
+        listenAddress: "127.0.0.1"
+        protocol: TCP
+      - containerPort: 30443
+        hostPort: 8443
+        listenAddress: "127.0.0.1"
+        protocol: TCP
+  - role: worker
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5

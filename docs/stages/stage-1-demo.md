@@ -1,12 +1,12 @@
 # Stage 1: Basic demo
 
-<!-- sha256: 951b14962aea3717bd374d5c8f8c182629d93d8018c1207bf387bb22552d4a08 -->
+<!-- sha256: aa897f04979ad0ed6ac0c591b58885666625fc38cbccd0a51cf2ee2e63d1080b -->
 
 Back to [plan.md](../../plan.md). Next stage: [Stage 2](stage-2-database-and-calls.md).
 
 ## Goal
 
-Verify that the Kubernetes cluster and the APIs work. The frontend and the backend run in the cloud, and the frontend page calls the APIs and shows the answers. There is **no Butterfly Give business logic**, **no database**, and **no calls from one service to another** in this stage. The database and the calls come in Stage 2.
+Verify that the Kubernetes cluster and the APIs work. The frontend and the backend run in the cloud, and the frontend page calls the APIs and shows the answers. There is **no Mi business logic**, **no database**, and **no calls from one service to another** in this stage. The database and the calls come in Stage 2.
 
 This stage also starts following the structure of a Go service that is defined in `plan.md` section 1.4, so the services already have the shape they will keep later. Only the directories needed now are created (`cmd`, `config`, `domain`, and `http`). The `store`, `client`, and `migrations` directories are added in Stage 2, next to them, without reorganizing anything.
 

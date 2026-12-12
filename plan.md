@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: b1d949275b7cc8053a47dfd55bf834377f45a53e442ba39ecbe499d8d74143a0 -->
+<!-- sha256: 1d64ce34b938c7fb0fbf992ad085eb2623e00f3c20daedffee6ee0f50154f58d -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -35,7 +35,7 @@ Mi is a cloud-native prototype that connects companies, their employees, and cha
 | Participation | `participation` | `participation_db` | Starting and completing challenges, survey answers, **validation of submissions** against its own read-only copy of the challenges, repeat-prevention |
 | Donation & Impact | `donation-impact` | `impact_db` | Charity organizations, donation ledger, personal and aggregated impact |
 
-The frontend is a separate deployable in its own repository. It has no database.
+The frontend is a separate deployable in its own repository, `ui`. It has no database.
 
 Communication rules:
 - Synchronous calls: REST over HTTPS, JSON, through the gateway (Kubernetes Gateway API with Envoy, see 1.10).
@@ -46,7 +46,7 @@ Communication rules:
 
 ### 1.4 Repositories
 
-There is no monorepo. Every microservice has its own repository, the frontend has its own repository, and `general` holds documentation only.
+There is no monorepo. Every microservice has its own repository, the frontend has its own repository (`ui`), and `general` holds documentation only.
 
 | Repository | Content |
 |---|---|
@@ -55,7 +55,7 @@ There is no monorepo. Every microservice has its own repository, the frontend ha
 | `challenge-service` | `challenge` service |
 | `participation-service` | `participation` service |
 | `impact-service` | `donation-impact` service |
-| `frontend` | React + TypeScript frontend (repository to be created) |
+| `ui` | React + TypeScript frontend |
 
 Kubernetes files that are shared by the whole system live in `general`. Files that belong to one service live in that service's repository. The split is in 1.10.
 
@@ -72,9 +72,12 @@ general/
 ├── scripts/
 │   └── doc-hash.sh                 # recalculates and checks the content hash on line 3 of every document
 ├── plan.md                         # this file
-├── kind/
-│   └── cluster.yaml                # shared definition of the local kind cluster (see 1.5)
-├── charts/                         # shared Helm charts: umbrella chart, gateway, namespace (see 1.10)
+├── README.md                       # how to set up the local cluster (see 1.5)
+├── kind/                           # the local kind cluster (see 1.5)
+│   ├── cluster.yaml                # shared definition of the cluster
+│   ├── gateway.yaml                # shared gateway of the local cluster
+│   └── bootstrap.sh                # creates the cluster, installs Envoy Gateway, applies gateway.yaml
+├── charts/                         # shared Helm charts: umbrella chart, gateway, namespace (see 1.10, not created yet)
 ├── docs/
 │   └── stages/                     # one document per delivery stage
 │       ├── stage-1-demo.md
@@ -143,14 +146,22 @@ The `bin/` directory is not committed. The frontend is not a Go project, so this
 
 ### 1.5 Local development environment
 
-Local development is set up in a Kubernetes cluster created with [kind](https://kind.sigs.k8s.io/) (Kubernetes in Docker), so local runs use the same Kubernetes resources and Helm charts as AKS instead of a separate docker-compose stack. The step-by-step instructions for local development are an open decision, see 1.12 item 16.
+Local development is set up in a Kubernetes cluster created with [kind](https://kind.sigs.k8s.io/) (Kubernetes in Docker), so local runs use the same Kubernetes resources and Helm charts as AKS instead of a separate docker-compose stack. Setting up the cluster is described in `README.md` in `general`, and each service repository describes how to install its service. The rest of the instructions for local development is an open decision, see 1.12 item 16.
 
 - **One shared definition.** The cluster is defined once, in `kind/cluster.yaml` in `general`, so every team member and every repository gets the same cluster. It is shared infrastructure, not the code of one service, which is why it lives here. A service repository does not keep its own cluster definition.
 - **Reproducible.** The node image is pinned by version and digest. Everyone uses the same cluster name, `mi`. A change to the cluster definition is a change to this plan and gets a changelog entry.
-- **Shape.** One control-plane node and one worker node, so workloads are scheduled on a worker as in AKS while the cluster still fits on a laptop.
+- **Shape.** One control-plane node and one worker node, so workloads, including the Envoy proxy, are scheduled on the worker as in AKS while the cluster still fits on a laptop.
 - **Kubernetes version.** The node image is the default of kind v0.33.0 (Kubernetes 1.37). Once the AKS version is chosen, the node image is pinned to the same minor version.
-- **Entry point.** The cluster entry point is the same Gateway API `Gateway` with Envoy as in AKS (see 1.10). Locally it is exposed as a NodePort Service on the fixed ports 30080 (HTTP) and 30443 (HTTPS), which the cluster maps to `localhost:8080` and `localhost:8443`. The Helm values for the local environment must use these NodePorts. The cluster binds the ports only on `127.0.0.1`, so it is not reachable from the network.
-- **Cluster only.** The cluster definition creates the cluster and nothing else. Envoy Gateway and the services are installed with the Helm charts (see 1.10).
+- **Entry point.** The cluster entry point is the same Gateway API `Gateway` with Envoy as in AKS (see 1.10). Locally the Envoy Service is a NodePort Service with fixed NodePorts, which the cluster maps to `localhost` on the worker node. The cluster binds the ports only on `127.0.0.1`, so it is not reachable from the network. No `kubectl port-forward` is needed.
+- **Ports.** This table is the only place where the local ports are decided. The files repeat them only because they need them, and they must match it:
+
+  | Traffic | Gateway listener and Envoy Service port | NodePort | Host address | Set in |
+  |---|---|---|---|---|
+  | HTTP | 8080 | 30080 | `http://localhost:8080` | listener and NodePort in `kind/gateway.yaml`, host mapping in `kind/cluster.yaml` |
+  | HTTPS | 8443 | 30443 | `https://localhost:8443` | reserved: mapped in `kind/cluster.yaml`, the listener is added when the local cluster gets TLS |
+
+  The ports of the services themselves are not part of this table: each service listens on 8080 inside its container (see 1.6) and is reached only through the gateway.
+- **Setup.** `kind/bootstrap.sh` creates the cluster, installs Envoy Gateway, and applies `kind/gateway.yaml`, which holds the shared `GatewayClass`, `Gateway`, and `EnvoyProxy` configuration of the local cluster. Envoy Gateway is pinned to one version (v1.10.1), so everyone runs the same one. The services are installed afterwards with their own charts (see 1.10).
 - **Databases.** No database runs in the local cluster. PostgreSQL and MongoDB are the managed instances in the cloud (see 1.10), and each of them has a dev database for every service it holds, used only from local kind clusters. The staging and production deployments never use the dev databases, and a local cluster never connects to the staging or production databases. The dev databases have their own credentials, which give access to the dev databases only and are never stored in Git (see 1.9). The dev databases are shared by the whole team, so their data is test data only.
 - **RabbitMQ.** How RabbitMQ is reached from the local cluster follows from where it is hosted, see 1.12 item 2.
 
@@ -259,8 +270,8 @@ The open questions about this design are in 1.12 (items 10, 11, and 12).
 - One Deployment and one Service per microservice and one for the frontend.
 - One Helm chart per service, plus an umbrella chart that deploys all of them together.
 - **Where the Kubernetes files live.** Files shared by the whole system live in `general`, under `charts/`. Files that belong to one service live in that service's repository, next to its code.
-  - **In `general`:** the umbrella chart, and the shared resources that no single service owns: the Gateway API `GatewayClass` and `Gateway`, the Envoy Gateway configuration (including the NodePort setup for the local cluster, see 1.5), and the namespace. The local cluster definition is also here (`kind/`, see 1.5).
-  - **In each service repository (and in `frontend`):** the chart of that service: its Deployment, Service, ConfigMap, the `HTTPRoute` for its own path, and its values per environment (local, `staging`, `production`). The `HTTPRoute` attaches to the shared `Gateway` from `general`, so a service never defines its own gateway.
+  - **In `general`:** the umbrella chart, and the shared resources that no single service owns: the Gateway API `GatewayClass` and `Gateway`, the Envoy Gateway configuration (including the NodePort setup for the local cluster, see 1.5), and the namespace. The local cluster definition is also here (`kind/`, see 1.5). Until the shared chart in `charts/` is created, the shared gateway resources of the local cluster are plain manifests in `kind/gateway.yaml`.
+  - **In each service repository (and in `ui`):** the chart of that service: its Deployment, Service, ConfigMap, the `HTTPRoute` for its own path, and its values per environment (local, `staging`, `production`). The `HTTPRoute` attaches to the shared `Gateway` from `general`, so a service never defines its own gateway.
   - The umbrella chart uses the service charts as dependencies, so each service repository publishes its chart as a versioned package. Where they are published follows the container registry decision in 1.11.
 - Resources per container: small requests and limits, enough to fit a student-sized AKS node pool.
 - Startup, readiness, and liveness probes use `/health/started`, `/health/ready`, and `/health/live`.
@@ -302,7 +313,7 @@ These need an answer from the team or the course staff.
 13. **Shared client code:** should a service publish a client for the others to import (a package at its repository root, or a small separate module)? Today each service writes its own `internal/client` against the contract in `api/`, which shares no code and keeps the repositories independent, and that stays the default. Whether code is shared between repositories is discussed in issue #6.
 14. **Centralized logging:** the services log to stdout (see 1.6), but where the logs are collected is still to be chosen, mainly by cost. Azure Monitor / Log Analytics is evaluated first because it integrates with AKS. Grafana Loki is the alternative. Centralized logging, including log-based alerts, is required for the corresponding project criterion.
 15. **Secret management in production:** for now the credentials live in Kubernetes Secrets (see 1.9). Azure Key Vault with Workload Identity and the Secrets Store CSI Driver is a possible later solution for production. It is not decided.
-16. **Instructions for local development:** local development runs in the kind cluster (see 1.5), but the instructions are still to be written: creating the cluster, building the images and loading them into it, installing the shared and service charts, and connecting to the dev databases. Where the instructions live is part of this decision.
+16. **Instructions for local development:** setting up the cluster is described in `README.md` in `general`, and each service repository describes how to install its service (see 1.5). Still to be written: building the images and loading them into the cluster, connecting to the dev databases, and whether there is a way to install all services at once.
 
 ### 1.13 Git workflow and environments
 
@@ -343,7 +354,7 @@ These rules are agreed, but the GitHub settings and CI/CD checks that enforce th
 
 ### 1.14 CLAUDE.md in every repository
 
-Every service repository and the frontend repository has its own `CLAUDE.md`, created when the repository is initialized (for example with `/init`, then completed from this list). **Nothing that is written in this plan is repeated in a `CLAUDE.md`.** That includes a convention such as UUID v4 or the port, the stack, and any rule from 1.8 or 1.13. The `CLAUDE.md` links to the plan section instead, so the plan stays the only copy and the two cannot drift apart. A `CLAUDE.md` contains only what is specific to its repository and is not in the plan. The standard sections below are the template itself and are copied as they are.
+Every service repository and the frontend repository (`ui`) has its own `CLAUDE.md`, created when the repository is initialized (for example with `/init`, then completed from this list). **Nothing that is written in this plan is repeated in a `CLAUDE.md`.** That includes a convention such as UUID v4 or the port, the stack, and any rule from 1.8 or 1.13. The `CLAUDE.md` links to the plan section instead, so the plan stays the only copy and the two cannot drift apart. A `CLAUDE.md` contains only what is specific to its repository and is not in the plan. The standard sections below are the template itself and are copied as they are.
 
 **Standard sections (the start of every `CLAUDE.md`)**
 

@@ -1,6 +1,6 @@
 # Stage 1: Basic demo
 
-<!-- sha256: aa897f04979ad0ed6ac0c591b58885666625fc38cbccd0a51cf2ee2e63d1080b -->
+<!-- sha256: 61b37af4f802c7a1f9b9d24e88a8cc1480ca84cd05f7285bac7816c073f1e568 -->
 
 Back to [plan.md](../../plan.md). Next stage: [Stage 2](stage-2-database-and-calls.md).
 
@@ -52,7 +52,7 @@ The tests in this stage are small and need no database, no RabbitMQ, and no netw
 
 Implementation (agents):
 
-- [ ] The four service repositories and the `frontend` repository set up as described in `plan.md` 1.4
+- [ ] The four service repositories and the `ui` repository (frontend) set up as described in `plan.md` 1.4
 - [ ] Each service has the structure from `plan.md` section 1.4 for what exists in this stage, with the logic and the HTTP side in separate directories
 - [ ] Each service responds on `/health/started`, `/health/ready`, `/health/live`, and `/api/v1/ping`
 - [ ] Each service has an OpenAPI spec for these endpoints in its own repository

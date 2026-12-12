@@ -30,7 +30,7 @@ This is the `general` repository of the Mi project (team 14).
 | `challenge-service` | Challenge service |
 | `participation-service` | Participation service |
 | `impact-service` | Donation & Impact service |
-| `frontend` | React + TypeScript frontend (repository to be created) |
+| `ui` | React + TypeScript frontend (repository to be created) |
 
 Issues in the other repositories are named with the repository name as a prefix, for example `[challenge-service] Create CLAUDE.md file`.
 
@@ -78,4 +78,4 @@ The `changelog/` directory is a **historical record for people**, and for agents
 
 ## For the other repositories
 
-Each service repository and the frontend repository has its own `CLAUDE.md`. What it must contain, including the list of files from this repository that it depends on and the hash check that detects changes, is defined in `plan.md` section 1.14. That is the only copy, so update it there. Nothing from `plan.md` is repeated in another repository's `CLAUDE.md`: those files link to the plan and contain only what is specific to their repository.
+Each service repository and the frontend repository (`ui`) has its own `CLAUDE.md`. What it must contain, including the list of files from this repository that it depends on and the hash check that detects changes, is defined in `plan.md` section 1.14. That is the only copy, so update it there. Nothing from `plan.md` is repeated in another repository's `CLAUDE.md`: those files link to the plan and contain only what is specific to their repository.

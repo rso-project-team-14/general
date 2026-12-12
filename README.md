@@ -1,25 +1,28 @@
 # General
 
+<!-- sha256: 52aa33b643b7c0654b7db26e28ecd95c1fdb21e46a95769cc635684de4a1402f -->
+
 ## Local development
+
+The local cluster and its ports are described in `plan.md` section 1.5.
 
 ### Prerequisites
 - `kind` installed
 - `kubectl` installed
 
 ### Steps
-First you should setup the cluster from the general repo.
+First set up the cluster from the `general` repository:
 ```
 cd kind
-chmod +x bootstrap.sh port-forward.sh 
 
-# bring up the kind cluster and install Envoy Gateway
+# bring up the kind cluster, install Envoy Gateway, and apply the shared gateway
 ./bootstrap.sh
-
-# forwarding the Envoy port to the host
-# needed especially on Windows since docker in running on Docker Desktop
-./port-forward.sh 
 ```
 
-All the deployment files for microservices are to be found in their own repos.
-On how to install those, refer to the README.md found there. 
-You can bring one microservice at a time or create a custom script that brings up all of them at once.
+The gateway is then reachable at `http://localhost:8080`. No port forwarding is needed, because the cluster maps the gateway's NodePort to `localhost` (this also works with Docker Desktop on Windows).
+
+To remove the cluster: `kind delete cluster --name mi`.
+
+All the deployment files for the microservices are in their own repositories.
+For how to install them, see the README.md there.
+You can bring up one microservice at a time, or create a custom script that brings up all of them at once.

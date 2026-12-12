@@ -1,6 +1,6 @@
 # General
 
-<!-- sha256: 52aa33b643b7c0654b7db26e28ecd95c1fdb21e46a95769cc635684de4a1402f -->
+<!-- sha256: 873dd8502edcfda08bf65a29f19233a588f505cc44aa2b37a9e64d19314550a1 -->
 
 ## Local development
 
@@ -24,5 +24,5 @@ The gateway is then reachable at `http://localhost:8080`. No port forwarding is 
 To remove the cluster: `kind delete cluster --name mi`.
 
 All the deployment files for the microservices are in their own repositories.
-For how to install them, see the README.md there.
+For how to build their images, load them into the cluster, and install them, see the README.md there.
 You can bring up one microservice at a time, or create a custom script that brings up all of them at once.

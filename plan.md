@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 1d64ce34b938c7fb0fbf992ad085eb2623e00f3c20daedffee6ee0f50154f58d -->
+<!-- sha256: a7e3a9bfbf79da397f699d375058a829d39c2ca0e0a0fbd51619d0efffa898db -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -146,7 +146,7 @@ The `bin/` directory is not committed. The frontend is not a Go project, so this
 
 ### 1.5 Local development environment
 
-Local development is set up in a Kubernetes cluster created with [kind](https://kind.sigs.k8s.io/) (Kubernetes in Docker), so local runs use the same Kubernetes resources and Helm charts as AKS instead of a separate docker-compose stack. Setting up the cluster is described in `README.md` in `general`, and each service repository describes how to install its service. The rest of the instructions for local development is an open decision, see 1.12 item 16.
+Local development is set up in a Kubernetes cluster created with [kind](https://kind.sigs.k8s.io/) (Kubernetes in Docker), so local runs use the same Kubernetes resources and Helm charts as AKS instead of a separate docker-compose stack. Setting up the cluster is described in `README.md` in `general`. Each service repository (and `ui`) describes in its own `README.md` how to build its image, load it into the cluster, and install it with its chart. Services can be brought up one at a time, and a team member may use their own script to bring up all of them at once.
 
 - **One shared definition.** The cluster is defined once, in `kind/cluster.yaml` in `general`, so every team member and every repository gets the same cluster. It is shared infrastructure, not the code of one service, which is why it lives here. A service repository does not keep its own cluster definition.
 - **Reproducible.** The node image is pinned by version and digest. Everyone uses the same cluster name, `mi`. A change to the cluster definition is a change to this plan and gets a changelog entry.
@@ -313,7 +313,6 @@ These need an answer from the team or the course staff.
 13. **Shared client code:** should a service publish a client for the others to import (a package at its repository root, or a small separate module)? Today each service writes its own `internal/client` against the contract in `api/`, which shares no code and keeps the repositories independent, and that stays the default. Whether code is shared between repositories is discussed in issue #6.
 14. **Centralized logging:** the services log to stdout (see 1.6), but where the logs are collected is still to be chosen, mainly by cost. Azure Monitor / Log Analytics is evaluated first because it integrates with AKS. Grafana Loki is the alternative. Centralized logging, including log-based alerts, is required for the corresponding project criterion.
 15. **Secret management in production:** for now the credentials live in Kubernetes Secrets (see 1.9). Azure Key Vault with Workload Identity and the Secrets Store CSI Driver is a possible later solution for production. It is not decided.
-16. **Instructions for local development:** setting up the cluster is described in `README.md` in `general`, and each service repository describes how to install its service (see 1.5). Still to be written: building the images and loading them into the cluster, connecting to the dev databases, and whether there is a way to install all services at once.
 
 ### 1.13 Git workflow and environments
 
@@ -398,7 +397,7 @@ A service's `CLAUDE.md` should contain:
 2. **Link to `general`.** The repository `rso-project-team-14/general`, where the plan lives, with a pointer to `plan.md` as the source of truth. Nothing more. In particular, no summary of the plan, and no restating of the git workflow, which is in 1.13.
 3. **Dependencies on `general` (required).** A table of the files in `general` that this repository depends on, each with a link and the hash recorded when the file was last read in full. The files are `plan.md`, the API contracts it depends on (its own and those of the services it talks to), and the stage document it is implementing. The suggested text below defines how the hashes are checked.
 4. **Repository specifics.** Only what is specific to this repository and is not in the plan: the language version, the internal layout of the repository, deviations from the conventions in 1.6, and implementation choices for the events and data rules in 1.7 and 1.8. Never restate a convention or rule from the plan (for example UUID v4, the port, the health endpoints, money in cents, the database-per-service rule). If this repository has to differ from the plan, say so here as a deviation, and report it as a change in `general`.
-5. **Commands.** Only the commands beyond the Makefile targets in 1.4 (`make build` and `make test`), such as how to lint and run. Migrations are applied at startup, so there is no command for them. Marked TBD until the instructions for local development (1.12 item 16) are decided.
+5. **Commands.** Only the commands beyond the Makefile targets in 1.4 (`make build` and `make test`), such as how to lint and run. Migrations are applied at startup, so there is no command for them. How to build the image, load it into the local cluster, and install it is in the repository's `README.md` (see 1.5), and the `CLAUDE.md` links to it instead of repeating it.
 6. **Rules for Claude.** Only rules about behavior that are not in the plan:
     - Stay within this service's responsibility.
     - Do not resolve an open decision from 1.12 silently. Raise it as an issue or a change in `general`.

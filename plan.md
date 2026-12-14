@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: a7e3a9bfbf79da397f699d375058a829d39c2ca0e0a0fbd51619d0efffa898db -->
+<!-- sha256: 3be68c6c92eeb85eb2c0d21dcc370e9d2b6933d53817bb4626555d783e06fbcf -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -167,7 +167,7 @@ Local development is set up in a Kubernetes cluster created with [kind](https://
 
 ### 1.6 Runtime conventions (apply to every service)
 
-- **Ports:** HTTP on 8080 inside the container. Ports are set through the Kubernetes Service, not hard-coded elsewhere.
+- **Ports:** HTTP on 8080 inside the container. Ports are set through the Kubernetes Service, not hard-coded elsewhere. The frontend is the exception: its nginx listens on 80 inside its container.
 - **Base path and API versioning:** inside a service, REST endpoints live under `/api/v1/...`, so every service has the same paths, for example `/api/v1/ping`. From outside, the path is `/api/<service>/v1/...`: the gateway adds the service name to the path (see 1.10).
   - The major API version is part of the URL (`v1`, `v2`, ...).
   - A breaking change needs a new major version. Backward-compatible changes stay in the current version.
@@ -271,11 +271,11 @@ The open questions about this design are in 1.12 (items 10, 11, and 12).
 - One Helm chart per service, plus an umbrella chart that deploys all of them together.
 - **Where the Kubernetes files live.** Files shared by the whole system live in `general`, under `charts/`. Files that belong to one service live in that service's repository, next to its code.
   - **In `general`:** the umbrella chart, and the shared resources that no single service owns: the Gateway API `GatewayClass` and `Gateway`, the Envoy Gateway configuration (including the NodePort setup for the local cluster, see 1.5), and the namespace. The local cluster definition is also here (`kind/`, see 1.5). Until the shared chart in `charts/` is created, the shared gateway resources of the local cluster are plain manifests in `kind/gateway.yaml`.
-  - **In each service repository (and in `ui`):** the chart of that service: its Deployment, Service, ConfigMap, the `HTTPRoute` for its own path, and its values per environment (local, `staging`, `production`). The `HTTPRoute` attaches to the shared `Gateway` from `general`, so a service never defines its own gateway.
+  - **In each service repository (and in `ui`):** the chart of that service: its Deployment, Service, ConfigMap, the `HTTPRoute` for its own path, and its values per environment (local, `staging`, `production`). The `HTTPRoute` attaches to the shared `Gateway` from `general`, so a service never defines its own gateway. Until a repository's chart is created, it keeps plain manifests for the local cluster (Deployment, Service, and `HTTPRoute`) in `deployment/kind/`, the same way the shared gateway resources are kept in `kind/gateway.yaml`.
   - The umbrella chart uses the service charts as dependencies, so each service repository publishes its chart as a versioned package. Where they are published follows the container registry decision in 1.11.
 - Resources per container: small requests and limits, enough to fit a student-sized AKS node pool.
 - Startup, readiness, and liveness probes use `/health/started`, `/health/ready`, and `/health/live`.
-- Configuration in ConfigMaps, credentials in Secrets, both referenced from the Deployment. The image itself carries no environment-specific values, so the same image runs in every environment.
+- Configuration in ConfigMaps, credentials in Secrets, both referenced from the Deployment. The image itself carries no environment-specific values, so the same image runs in every environment. The frontend reads its environment-specific settings at runtime from `/config.json`, which its ConfigMap mounts into the nginx container. Nothing environment-specific is built into the frontend bundle, and everything in `config.json` is visible to every browser, so it never holds secrets.
 - Environment-specific configuration is kept in the Helm values of each environment. Actual secrets are never stored in Git (see 1.9).
 - Changes to environment-based configuration must trigger a rolling update of the affected Deployment so that the pods receive the new values.
 - **Gateway API with Envoy, not an Ingress.** The nginx Ingress controller is not used, because it is no longer supported. The cluster entry point is a Kubernetes Gateway API `Gateway`, with Envoy as the implementation behind it. `HTTPRoute` resources route `/` to the frontend and `/api/<service>/` to the matching service, where `<service>` is the short name from 1.3 (`company-membership`, `challenge`, `participation`, or `donation-impact`). The gateway rewrites the path before it reaches the service: it removes the service name, so `/api/challenge/v1/ping` arrives at the `challenge` service as `/api/v1/ping`. The services themselves never see the service name in the path. The frontend container still serves its static files with its own nginx, which is unrelated to the Ingress controller.
@@ -404,7 +404,7 @@ A service's `CLAUDE.md` should contain:
     - If the plan looks wrong or contradicts the code, say so instead of quietly diverging from it.
     - Never commit secrets.
 
-The frontend's `CLAUDE.md` uses the same items. Its repository specifics (item 4) are things like the package manager once it is decided, and the contracts of the services it calls are rows in the dependency table (item 3).
+The frontend's `CLAUDE.md` uses the same items. Its repository specifics (item 4) are things like the Node version, the package manager, and the build and test tooling, and the contracts of the services it calls are rows in the dependency table (item 3).
 
 Suggested text for the dependencies (item 3):
 

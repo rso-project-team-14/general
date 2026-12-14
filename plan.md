@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 173f6ceab03d69d79adcfb4b74fe2ef9e220332275ea06f31073aa563da5ab3f -->
+<!-- sha256: 56753d5229497ead0db91893ea832fbb39e9394e34d9867111b149cf35b12680 -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -119,7 +119,7 @@ Every Go service has the same internal structure in its own repository. The code
 
 **Makefile of a Go service**
 
-Every Go service repository has a `Makefile` in its root, so that building, testing, and linting are the same command in every service. For now it has three targets and nothing more:
+Every Go service repository has a `Makefile` in its root, so that building, testing, and linting are the same command in every service. For now it has three targets and nothing more. The `build` and `test` targets are added in Stage 1 (`docs/stages/stage-1-demo.md`), and `lint` is added in Stage 2 (`docs/stages/stage-2-database-and-calls.md`).
 
 | Target | What it does |
 |---|---|

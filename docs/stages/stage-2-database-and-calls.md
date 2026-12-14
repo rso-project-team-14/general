@@ -1,6 +1,6 @@
 # Stage 2: Database and API call
 
-<!-- sha256: 305512170483eea35e9299aa9b17473fb8bea5c52339acddc062632987497599 -->
+<!-- sha256: 814e2e8779c81555012e11c31efb9ffaf379961da8da01ad0e00a983d10c6b32 -->
 
 Back to [plan.md](../../plan.md). Previous stage: [Stage 1](stage-1-demo.md). Next stage: [Stage 3](stage-3-cloud.md).
 
@@ -17,6 +17,7 @@ Add what Stage 1 left out: connect the databases, and make an API call from a se
 - The OpenAPI spec of each service, in its own repository, is kept up to date with its endpoints.
 - The structure from `plan.md` section 1.4 is now complete, with the `store`, `client`, and `migrations` directories added next to the ones from Stage 1. The step that applies migrations at startup is in place, but there are no business tables yet, so there is nothing for it to create.
 - The database and the client are mocked in the tests (see "Tests" below).
+- The `lint` target from `plan.md` section 1.4 is added to the `Makefile` of each service, next to `build` and `test` from Stage 1, and the code passes it.
 
 ### Out of scope
 - RabbitMQ and events.
@@ -37,4 +38,5 @@ In every test the `store` and the `client` are replaced by mocks that implement 
 - [ ] The API call works in the cloud through `internal/client`
 - [ ] The `store`, `client`, and `migrations` directories follow the structure in `plan.md` section 1.4, and migrations are applied at startup
 - [ ] Tests exist for the readiness check and for the call, with the database and the client mocked, and `make test` passes with no database or network
+- [ ] Each service's `Makefile` has the `lint` target, and `make lint` passes
 - [ ] Everything runs in AKS as in Stage 1, now with the databases and the call

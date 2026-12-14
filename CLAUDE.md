@@ -13,7 +13,7 @@ This is the `general` repository of the Mi project (team 14).
 - `changelog/`: a historical record of every change to the files above, one file per entry, for people (see below).
 - `scripts/`: small tools for maintaining the documents, such as `scripts/doc-hash.sh` (see "Document hashes").
 - `kind/`: the shared definition of the local Kubernetes cluster (`kind/cluster.yaml`), see `plan.md` section 1.5.
-- `charts/`: the Helm charts shared by the whole system: the umbrella chart and the resources no single service owns, such as the Gateway API `Gateway`, the Envoy Gateway configuration, and the in-cluster databases of the local cluster. Which files go here and which go into the service repositories is decided in `plan.md` section 1.10.
+- `charts/`: the Helm charts shared by the whole system: the umbrella chart and the resources no single service owns, such as the Gateway API `Gateway`, the Envoy Gateway configuration, and the in-cluster databases and RabbitMQ of the local cluster. Which files go here and which go into the service repositories is decided in `plan.md` section 1.10.
 - Overall project management: GitHub issues that concern the whole project (agreements, practices, estimates, design).
 
 ### What does not belong here

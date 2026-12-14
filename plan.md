@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 826c7482d047a9cf6f6a1ced07b1e91a04edd97ab68c9cf339919aa33e790e05 -->
+<!-- sha256: 15455c0b4eb6d7e565a452811d1f3492a28b40c28e6fdc42c4f04337d41a81d2 -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -77,7 +77,7 @@ general/
 │   ├── cluster.yaml                # shared definition of the cluster
 │   ├── gateway.yaml                # shared gateway of the local cluster
 │   └── bootstrap.sh                # creates the cluster, installs Envoy Gateway, applies gateway.yaml
-├── charts/                         # shared Helm charts: umbrella chart, gateway, namespace, local databases (see 1.10, not created yet)
+├── charts/                         # shared Helm charts: umbrella chart, gateway, namespace, local databases and RabbitMQ (see 1.10, not created yet)
 ├── docs/
 │   └── stages/                     # one document per delivery stage
 │       ├── stage-1-demo.md
@@ -171,7 +171,7 @@ Local development is set up in a Kubernetes cluster created with [kind](https://
 - **Setup.** `kind/bootstrap.sh` creates the cluster, installs Envoy Gateway, and applies `kind/gateway.yaml`, which holds the shared `GatewayClass`, `Gateway`, and `EnvoyProxy` configuration of the local cluster. Envoy Gateway is pinned to one version (v1.10.1), so everyone runs the same one. The services are installed afterwards with their own charts (see 1.10).
 - **Scripts.** The scripts for the local cluster, in `general` and in the service repositories, are bash scripts with a `#!/usr/bin/env bash` shebang and `set -euo pipefail`, so they stop at the first error. They find their files relative to their own location, not the current directory, so they can be run from any path. Every `kubectl` command in them names the context of the local cluster (`--context kind-mi`), so a script never acts on another cluster, such as AKS, that happens to be the current context.
 - **Databases.** The local cluster runs its own PostgreSQL and MongoDB inside the cluster, with the same split as in AKS: one PostgreSQL instance with the three PostgreSQL databases, and one MongoDB instance with `challenge_db` (see 1.8). They are deployed by the shared chart in `general`, switched on by a Helm condition that is on only in the local values (see 1.10). A local cluster never connects to the managed databases of `staging` or `production`. Each team member's cluster has its own databases, so their data is local test data only, and it is lost when the cluster is deleted. The services do not know where their database runs: they get the connection string and credentials from a Kubernetes Secret, the same way as in AKS.
-- **RabbitMQ.** How RabbitMQ is reached from the local cluster follows from where it is hosted, see 1.12 item 2.
+- **RabbitMQ.** RabbitMQ is handled the same way as the databases. The local cluster runs its own RabbitMQ inside the cluster, deployed by the shared chart in `general` and switched on by a Helm condition that is on only in the local values (see 1.10). A local cluster never connects to the managed RabbitMQ of `staging` or `production`. Its messages are local test data only and are lost when the cluster is deleted. The services get `RABBITMQ_URL` and its credentials from a Kubernetes Secret, the same way as in AKS.
 
 ### 1.6 Runtime conventions (apply to every service)
 
@@ -278,7 +278,7 @@ The open questions about this design are in 1.12 (items 10, 11, and 12).
 - One Deployment and one Service per microservice and one for the frontend.
 - One Helm chart per service, plus an umbrella chart that deploys all of them together.
 - **Where the Kubernetes files live.** Files shared by the whole system live in `general`, under `charts/`. Files that belong to one service live in that service's repository, next to its code.
-  - **In `general`:** the umbrella chart, and the shared resources that no single service owns: the Gateway API `GatewayClass` and `Gateway`, the Envoy Gateway configuration (including the NodePort setup for the local cluster, see 1.5), the namespace, and the in-cluster PostgreSQL and MongoDB of the local cluster (see the databases item below). The local cluster definition is also here (`kind/`, see 1.5). Until the shared chart in `charts/` is created, the shared gateway resources of the local cluster are plain manifests in `kind/gateway.yaml`.
+  - **In `general`:** the umbrella chart, and the shared resources that no single service owns: the Gateway API `GatewayClass` and `Gateway`, the Envoy Gateway configuration (including the NodePort setup for the local cluster, see 1.5), the namespace, and the in-cluster PostgreSQL, MongoDB, and RabbitMQ of the local cluster (see the databases and RabbitMQ items below). The local cluster definition is also here (`kind/`, see 1.5). Until the shared chart in `charts/` is created, the shared gateway resources of the local cluster are plain manifests in `kind/gateway.yaml`.
   - **In each service repository (and in `ui`):** the chart of that service: its Deployment, Service, ConfigMap, the `HTTPRoute` for its own path, and its values per environment (local, `staging`, `production`). The `HTTPRoute` attaches to the shared `Gateway` from `general`, so a service never defines its own gateway. Until a repository's chart is created, it keeps plain manifests for the local cluster (Deployment, Service, and `HTTPRoute`) in `deployment/kind/`, the same way the shared gateway resources are kept in `kind/gateway.yaml`.
   - The umbrella chart uses the service charts as dependencies, so each service repository publishes its chart as a versioned package. Where they are published follows the container registry decision in 1.11.
 - Resources per container: small requests and limits, enough to fit a student-sized AKS node pool.
@@ -288,7 +288,7 @@ The open questions about this design are in 1.12 (items 10, 11, and 12).
 - Changes to environment-based configuration must trigger a rolling update of the affected Deployment so that the pods receive the new values.
 - **Gateway API with Envoy, not an Ingress.** The nginx Ingress controller is not used, because it is no longer supported. The cluster entry point is a Kubernetes Gateway API `Gateway`, with Envoy as the implementation behind it. `HTTPRoute` resources route `/` to the frontend and `/api/<service>/` to the matching service, where `<service>` is the short name from 1.3 (`company-membership`, `challenge`, `participation`, or `donation-impact`). The gateway rewrites the path before it reaches the service: it removes the service name, so `/api/challenge/v1/ping` arrives at the `challenge` service as `/api/v1/ping`. The services themselves never see the service name in the path. The frontend container still serves its static files with its own nginx, which is unrelated to the Ingress controller.
 - **Databases: managed in `staging` and `production`, in the cluster locally.** In `staging` and `production`, PostgreSQL and MongoDB are managed services, not run inside the cluster, and no chart deploys a database there. Which managed products are used is still to be chosen. In the local cluster, the shared chart in `general` deploys PostgreSQL and MongoDB inside the cluster (see 1.5). A Helm condition in the shared chart decides whether the databases are deployed: it is on in the local values and off in the values of `staging` and `production`. In every environment, each service gets its connection string and credentials from a Kubernetes Secret, so the service and its chart are the same whether the database runs in the cluster or as a managed service.
-- **RabbitMQ hosting is an open decision**, see 1.12 item 2.
+- **RabbitMQ: managed in `staging` and `production`, in the cluster locally.** The same rule as for the databases. In `staging` and `production`, RabbitMQ is a managed service, not run inside the cluster. Which managed service is used is still to be chosen, see 1.12 item 2. In the local cluster, the shared chart in `general` deploys RabbitMQ inside the cluster (see 1.5), behind a Helm condition that is on in the local values and off in the values of `staging` and `production`. In every environment, each service gets `RABBITMQ_URL` and its credentials from a Kubernetes Secret, so the service and its chart are the same wherever RabbitMQ runs.
 
 ### 1.11 CI/CD
 
@@ -307,7 +307,7 @@ Container registry: **open decision**. Default assumption: Azure Container Regis
 These need an answer from the team or the course staff.
 
 1. **Authentication:** Options are (a) a simple login in the Company & Membership service with JWT issued by that service, (b) an external identity provider such as Microsoft Entra ID. Not needed for Stage 1.
-2. **Hosting of the data services:** PostgreSQL and MongoDB are already decided as managed services in `staging` and `production` (see 1.10), but which managed products to use is still to be chosen. In the local cluster they run inside the cluster (see 1.5). RabbitMQ hosting is also still to be decided: run it inside the cluster (installed with Helm or an operator), or use a managed RabbitMQ service from a third party. The answer also decides how RabbitMQ is reached from the local kind cluster (see 1.5).
+2. **Managed products for the data services:** PostgreSQL, MongoDB, and RabbitMQ are already decided as managed services in `staging` and `production`, and run inside the cluster locally (see 1.5 and 1.10). Which managed products to use is still to be chosen. For RabbitMQ that is a third-party service, because Azure has no managed RabbitMQ of its own.
 3. **Infrastructure as code:** plain Azure CLI scripts, or Terraform / Bicep for the AKS cluster.
 4. **Charity organizations:** seeded data only, or an admin endpoint to add them. Not needed for Stage 1.
 5. **Currency:** single currency (EUR) or multiple. Default assumption: EUR only.

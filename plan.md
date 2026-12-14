@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 8ccc0c92f0b3f17117a0e5e116835e88629e78a543a1218552f7f0cec67efa8c -->
+<!-- sha256: 079516403058ad588b06d43a5b0d0d947f1bd1cc2fdfe810e6b724bb65b8e906 -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -54,7 +54,7 @@ There is no monorepo. Every microservice has its own repository, the frontend ha
 | `challenge-service` | `challenge` service |
 | `participation-service` | `participation` service |
 | `impact-service` | `donation-impact` service |
-| `ui` | React + TypeScript frontend |
+| `ui` | React + TypeScript frontend, and the clickable mockup (`mockup/index.html`) |
 
 Kubernetes files that are shared by the whole system live in `general`. Files that belong to one service live in that service's repository. The split is in 1.10.
 
@@ -80,6 +80,7 @@ general/
 ├── docs/
 │   └── stages/                     # one document per delivery stage
 │       ├── stage-1-demo.md
+│       ├── stage-1-5-mockup.md
 │       ├── stage-2-database-and-calls.md
 │       └── stage-3-cloud.md
 └── api/                            # planned API contracts, one document per service
@@ -456,6 +457,7 @@ TO DO. This section is empty on purpose. The flows between the services will be 
 | Stage | Document | Goal |
 |---|---|---|
 | 1 | [docs/stages/stage-1-demo.md](docs/stages/stage-1-demo.md) | Basic demo: Kubernetes, the frontend, and the backend APIs only. No business logic, no database, and no calls between services |
+| 1.5 | [docs/stages/stage-1-5-mockup.md](docs/stages/stage-1-5-mockup.md) | Clickable mockup of the whole application: one HTML file with no dependencies and made-up data, built from user stories, to show customers before the real functionality is implemented |
 | 2 | [docs/stages/stage-2-database-and-calls.md](docs/stages/stage-2-database-and-calls.md) | Connect the databases and make an API call from a service |
 | 3 | [docs/stages/stage-3-cloud.md](docs/stages/stage-3-cloud.md) | To be planned |
 

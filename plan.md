@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 88ada7bda165d8aa1664a4271199041be9f63f8c0b9b2ce054a01aaef1acb2ef -->
+<!-- sha256: 291dde7903f16bef431df79bb73261398eae45dfbb1cb6e5094e434758ea5768 -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -92,7 +92,7 @@ general/
 
 **Structure of a Go service**
 
-Every Go service has the same internal structure in its own repository. The code is split into directories by responsibility, so the logic, the HTTP side, and the database side are separate. The same structure keeps the services easy to review and to compare, and lets new endpoints be added without reorganizing anything. The services start following it in Stage 1 (`docs/stages/stage-1-demo.md`), with the directories needed there. The `store`, `client`, and `migrations` directories are added in Stage 2 (`docs/stages/stage-2-database-and-calls.md`).
+Every Go service has the same internal structure in its own repository. The code is split into directories by responsibility, so the logic, the HTTP side, and the database side are separate. The same structure keeps the services easy to review and to compare, and lets new endpoints be added without reorganizing anything. A service creates only the parts that its current stage needs and adds the others later, next to them, without reorganizing anything. Which parts a stage needs is in its stage document (see 2.3).
 
 ```
 <service-repository>/
@@ -119,7 +119,7 @@ Every Go service has the same internal structure in its own repository. The code
 
 **Makefile of a Go service**
 
-Every Go service repository has a `Makefile` in its root, so that building, testing, and linting are the same command in every service. For now it has three targets and nothing more. The `build` and `test` targets are added in Stage 1 (`docs/stages/stage-1-demo.md`), and `lint` is added in Stage 2 (`docs/stages/stage-2-database-and-calls.md`).
+Every Go service repository has a `Makefile` in its root, so that building, testing, and linting are the same command in every service. For now it has three targets and nothing more:
 
 | Target | What it does |
 |---|---|
@@ -466,10 +466,12 @@ TO DO. This section is empty on purpose. The flows between the services will be 
 
 Stage 3 is an empty placeholder. It will be planned after Stage 2 is done.
 
+**What a stage document contains.** A stage document says only how much of each service and of the UI is implemented in that stage: what is in scope, what is out of scope, which tests are expected, and the checklist. It does not define or repeat configuration, such as the `Makefile`, the structure of a service, the tools, or where the databases run. That is in Part 1 of this plan, and the stage document links to the section instead. When the configuration changes, this plan is changed and the stage documents stay as they are.
+
 ### 2.4 Definition of done (applies to every stage)
 
 - Code merged to the main branch through a reviewed pull request.
-- Unit tests for domain rules, integration tests for each service's REST API and DB layer (these tests mock the database and the clients, and they apply only in the stages where a REST API, a database, or a client is already present: Stage 1 has no database and no client, so it has none of the database and client tests).
+- Unit tests for domain rules, integration tests for each service's REST API and DB layer (these tests mock the database and the clients, and they apply only in the stages where a REST API, a database, or a client is already present, as the stage document says).
 - The service's OpenAPI spec (in its own repository) matches the implementation, and any difference from the planned contract in `general` is logged in `changelog/`.
 - The stage document's checklist is fully ticked, or open items are moved to the next stage with a note.
 - `plan.md` is updated if an infrastructure decision changed. Documents in `general` carry a content hash on line 3, recalculated with `scripts/doc-hash.sh` (see `CLAUDE.md`).

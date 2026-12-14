@@ -1,6 +1,6 @@
 # Stage 2: Database and API call
 
-<!-- sha256: d272a439f30077b638bef585edfb538471b8040651b2759559327bb580acf5a0 -->
+<!-- sha256: a986e73ca3cf84c870804a525a775537bd4c358acab71ae6f93045fb8caca522 -->
 
 Back to [plan.md](../../plan.md). Previous stage: [Stage 1](stage-1-demo.md). Next stage: [Stage 3](stage-3-cloud.md).
 
@@ -11,13 +11,13 @@ Add what Stage 1 left out: connect the databases, and make an API call from a se
 ## Scope
 
 ### In scope
-- Each service connects to its own database, PostgreSQL, or MongoDB for `challenge`, through a real `internal/store`. In AKS these are the managed instances. In the local cluster they run inside the cluster, deployed by the shared chart in `general` (see `plan.md` 1.5 and 1.10, also for how the connection details reach the services). The databases stay empty: one database per service, no business tables.
+- Each service connects to its own database (PostgreSQL, or MongoDB for `challenge`) through its database part. Where the databases run in each environment and how the connection details reach the services is in `plan.md` sections 1.5 and 1.10. The databases stay empty: no business tables.
 - `GET /health/ready` now also checks that the service's own database is reachable, and fails when it is not.
-- An API call from a service to another service, or to an external API, through a real `internal/client`. Which call is made is still to be decided.
+- An API call from a service to another service, or to an external API, through its outgoing-call part. Which call is made is still to be decided.
 - The OpenAPI spec of each service, in its own repository, is kept up to date with its endpoints.
-- The structure from `plan.md` section 1.4 is now complete, with the `store`, `client`, and `migrations` directories added next to the ones from Stage 1. The step that applies migrations at startup is in place, but there are no business tables yet, so there is nothing for it to create.
+- The structure from `plan.md` section 1.4 is now complete: the parts for the database, the outgoing calls, and the migrations are added next to the ones from Stage 1. The migrations are in place, but there are no business tables yet, so there is nothing for them to create.
 - The database and the client are mocked in the tests (see "Tests" below).
-- The `lint` target from `plan.md` section 1.4 is added to the `Makefile` of each service, next to `build` and `test` from Stage 1, and the code passes it.
+- Linting: from this stage on, the code of each service passes the linting from `plan.md` section 1.4.
 
 ### Out of scope
 - RabbitMQ and events.
@@ -26,17 +26,17 @@ Add what Stage 1 left out: connect the databases, and make an API call from a se
 
 ## Tests
 
-In every test the `store` and the `client` are replaced by mocks that implement the interfaces defined by `domain`. A test never uses a real database or makes a real outgoing call. `make test` runs all of them with no database and no network.
+In every test the database part and the outgoing-call part are replaced by mocks. A test never uses a real database or makes a real outgoing call, so all the tests run with no database and no network.
 
-- A test of `/health/ready` with a mock `store` check, once reporting the database as reachable and once as unreachable.
-- A test of the logic that makes the API call, with a mock `client`.
+- A test of `/health/ready` with a mock database check, once reporting the database as reachable and once as unreachable.
+- A test of the logic that makes the API call, with a mock client.
 
 ## Checklist
 
-- [ ] Each service connects to its own database through `internal/store`
+- [ ] Each service connects to its own database
 - [ ] `/health/ready` fails when the service's own database is unreachable
-- [ ] The API call works in the cloud through `internal/client`
-- [ ] The `store`, `client`, and `migrations` directories follow the structure in `plan.md` section 1.4, and migrations are applied at startup
-- [ ] Tests exist for the readiness check and for the call, with the database and the client mocked, and `make test` passes with no database or network
-- [ ] Each service's `Makefile` has the `lint` target, and `make lint` passes
+- [ ] The API call works in the cloud
+- [ ] The structure from `plan.md` section 1.4 is complete, with the database, outgoing-call, and migration parts
+- [ ] Tests exist for the readiness check and for the call, with the database and the client mocked, and they pass with no database or network
+- [ ] The linting from `plan.md` section 1.4 passes in every service
 - [ ] Everything runs in AKS as in Stage 1, now with the databases and the call

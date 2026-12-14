@@ -41,7 +41,7 @@ Issues in the other repositories are named with the repository name as a prefix,
 3. **Every change to `plan.md`, `docs/`, or `api/` needs a new file in `changelog/` in the same commit.**
 4. **Planned contracts live in `api/`.** Before implementation, change the contract here first, then log it. After implementation, the service's own OpenAPI spec is the truth, and this contract is not kept in sync automatically.
 5. **Keep it planning-level.** Describe what and why. Leave how to the service repositories.
-6. **Stage documents are separate files** in `docs/stages/` and are linked from `plan.md` section 2.3. Do not put stage detail into `plan.md`.
+6. **Stage documents are separate files** in `docs/stages/` and are linked from `plan.md` section 2.3. Do not put stage detail into `plan.md`. The other way round, stage documents only say how much of each service and of the UI is implemented in that stage. They do not define or repeat configuration (for example the `Makefile`, the structure of a service, or where the databases run). That belongs in `plan.md`, and a stage document links to it (see `plan.md` section 2.3).
 7. **Language:** documents are written in English.
 8. **Run `scripts/doc-hash.sh` after changing any document and before committing.** Never edit or calculate a hash by hand (see "Document hashes").
 9. **Documents state the current decision, not where it came from.** Do not cite sources (an issue, a comment, the project brief) in `plan.md`, `docs/`, or `api/`. Write the source in the changelog entry for that change. A pointer that says where an open item is being discussed (for example "still to be agreed in issue #5") is fine, because it is not a source.

@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 82593c16f5d53352a915b2112156358d9b23ea3f4af253d99ce3a4653b25b9b9 -->
+<!-- sha256: 173f6ceab03d69d79adcfb4b74fe2ef9e220332275ea06f31073aa563da5ab3f -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -119,27 +119,32 @@ Every Go service has the same internal structure in its own repository. The code
 
 **Makefile of a Go service**
 
-Every Go service repository has a `Makefile` in its root, so that building and testing are the same command in every service. For now it has two targets and nothing more:
+Every Go service repository has a `Makefile` in its root, so that building, testing, and linting are the same command in every service. For now it has three targets and nothing more:
 
 | Target | What it does |
 |---|---|
 | `make build` | Compiles the service into the binary `bin/<service>`. |
 | `make test` | Runs the unit tests of the whole module. |
+| `make lint` | Runs `go vet` on the whole module and checks that every Go file is formatted with `gofmt`. It fails if `go vet` reports a problem or a file is not formatted, and lists those files. |
 
-The unit tests are always run through `make test`, by people, by agents, and by the pipeline. Other targets (for example linting or running the service) are added later, only when they are decided. The Makefile does not build Docker images and does not deploy.
+The unit tests are always run through `make test`, and linting through `make lint`, by people, by agents, and by the pipeline. The linting uses only the tools that come with Go, so nothing has to be installed for it. `make lint` only checks: it never reformats files, so formatting is fixed with `gofmt -w .` (or the editor). Other targets (for example running the service) are added later, only when they are decided. The Makefile does not build Docker images and does not deploy.
 
 The reference `Makefile`, the same in every Go service apart from the service name:
 
 ```makefile
 SERVICE := <service>
 
-.PHONY: build test
+.PHONY: build test lint
 
 build:
 	go build -o bin/$(SERVICE) ./cmd/$(SERVICE)
 
 test:
 	go test ./...
+
+lint:
+	go vet ./...
+	@unformatted=$$(gofmt -l .); if [ -n "$$unformatted" ]; then echo "Not formatted with gofmt:"; echo "$$unformatted"; exit 1; fi
 ```
 
 The `bin/` directory is not committed. The frontend is not a Go project, so this Makefile does not apply to it.
@@ -290,7 +295,7 @@ The open questions about this design are in 1.12 (items 10, 11, and 12).
 GitHub Actions builds, tests, and deploys the system. Deployments target two **GitHub Environments**, `staging` and `production`. Each environment holds its own secrets, variables, and optional protection rules (such as required reviewers), so the same workflow deploys to either one. See 1.13 for the branching model.
 
 GitHub Actions workflows:
-1. **On pull request:** lint, unit tests, OpenAPI validation, Docker build (no push). Once these workflows exist, they are required checks for merging (see 1.13).
+1. **On pull request:** lint (`make lint`), unit tests (`make test`), OpenAPI validation, Docker build (no push). Once these workflows exist, they are required checks for merging (see 1.13).
 2. **On merge to main:** build and tag images, push to the container registry, and deploy to the `staging` environment with `helm upgrade --install`. Deployment to `staging` is automatic.
 3. **Promotion to production:** the same image tags that passed in `staging` are deployed to the `production` environment. Promotion is manual: it never happens automatically after a deploy to `staging`.
 4. **Manual:** deploy a chosen image tag to a chosen environment (`staging` or `production`).
@@ -400,7 +405,7 @@ A service's `CLAUDE.md` should contain:
 2. **Link to `general`.** The repository `rso-project-team-14/general`, where the plan lives, with a pointer to `plan.md` as the source of truth. Nothing more. In particular, no summary of the plan, and no restating of the git workflow, which is in 1.13.
 3. **Dependencies on `general` (required).** A table of the files in `general` that this repository depends on, each with a link and the hash recorded when the file was last read in full. The files are `plan.md`, the API contracts it depends on (its own and those of the services it talks to), and the stage document it is implementing. The suggested text below defines how the hashes are checked.
 4. **Repository specifics.** Only what is specific to this repository and is not in the plan: the language version, the internal layout of the repository, deviations from the conventions in 1.6, and implementation choices for the events and data rules in 1.7 and 1.8. Never restate a convention or rule from the plan (for example UUID v4, the port, the health endpoints, money in cents, the database-per-service rule). If this repository has to differ from the plan, say so here as a deviation, and report it as a change in `general`.
-5. **Commands.** Only the commands beyond the Makefile targets in 1.4 (`make build` and `make test`), such as how to lint and run. Migrations are applied at startup, so there is no command for them. How to build the image, load it into the local cluster, and install it is in the repository's `README.md` (see 1.5), and the `CLAUDE.md` links to it instead of repeating it.
+5. **Commands.** Only the commands beyond the Makefile targets in 1.4 (`make build`, `make test`, and `make lint`), such as how to run the service. Migrations are applied at startup, so there is no command for them. How to build the image, load it into the local cluster, and install it is in the repository's `README.md` (see 1.5), and the `CLAUDE.md` links to it instead of repeating it.
 6. **Rules for Claude.** Only rules about behavior that are not in the plan:
     - Stay within this service's responsibility.
     - Do not resolve an open decision from 1.12 silently. Raise it as an issue or a change in `general`.

@@ -1,6 +1,6 @@
 # Stage 1: Basic demo
 
-<!-- sha256: 61b37af4f802c7a1f9b9d24e88a8cc1480ca84cd05f7285bac7816c073f1e568 -->
+<!-- sha256: de34a262ce372672042e7ff5adcc8e015bc84832ba264bff89b234e1a23283fe -->
 
 Back to [plan.md](../../plan.md). Next stage: [Stage 2](stage-2-database-and-calls.md).
 
@@ -26,7 +26,7 @@ This stage also starts following the structure of a Go service that is defined i
   - `GET /api/v1/ping`: returns a static JSON response with the service name, version, and time, for example `{"service": "participation", "version": "0.1.0", "time": "..."}`.
 - The structure of a Go service from `plan.md` section 1.4, created in all four services. In this stage the logic only builds the ping answer.
 - An OpenAPI spec in each service repository that describes its health and ping endpoints. It is written together with the service.
-- A `Makefile` in each Go service with the `build` and `test` targets from `plan.md` section 1.4.
+- A `Makefile` in each Go service with the `build`, `test`, and `lint` targets from `plan.md` section 1.4.
 - Small tests of the logic and the handlers (see "Tests" below).
 - Frontend page that calls the ping endpoint of each of the four services through the gateway (the paths are in `plan.md` section 1.10) and shows each response (green or red per service).
 - Done by the team: a Docker image for each service and for the frontend.
@@ -56,7 +56,7 @@ Implementation (agents):
 - [ ] Each service has the structure from `plan.md` section 1.4 for what exists in this stage, with the logic and the HTTP side in separate directories
 - [ ] Each service responds on `/health/started`, `/health/ready`, `/health/live`, and `/api/v1/ping`
 - [ ] Each service has an OpenAPI spec for these endpoints in its own repository
-- [ ] Each service has a `Makefile` with the `build` and `test` targets, and `make build` produces the binary
+- [ ] Each service has a `Makefile` with the `build`, `test`, and `lint` targets, `make build` produces the binary, and `make lint` passes
 - [ ] Tests exist for the logic and the handlers, and `make test` passes with no database or RabbitMQ running
 - [ ] Frontend page shows the ping result for all four services
 

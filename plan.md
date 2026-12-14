@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 37b5877d5aaee2a5e46f5f94809362fe68b514d5c0c90bf6a158779116030eed -->
+<!-- sha256: abebbcca66069e7d8e4c2809697f8495c73f6779840567f8ecef857bb8849601 -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -162,7 +162,7 @@ Local development is set up in a Kubernetes cluster created with [kind](https://
 
   The ports of the services themselves are not part of this table: each service listens on 8080 inside its container (see 1.6) and is reached only through the gateway.
 - **Setup.** `kind/bootstrap.sh` creates the cluster, installs Envoy Gateway, and applies `kind/gateway.yaml`, which holds the shared `GatewayClass`, `Gateway`, and `EnvoyProxy` configuration of the local cluster. Envoy Gateway is pinned to one version (v1.10.1), so everyone runs the same one. The services are installed afterwards with their own charts (see 1.10).
-- **Scripts.** The scripts for the local cluster, in `general` and in the service repositories, are bash scripts with a `#!/usr/bin/env bash` shebang and `set -euo pipefail`, so they stop at the first error. Every `kubectl` command in them names the context of the local cluster (`--context kind-mi`), so a script never acts on another cluster, such as AKS, that happens to be the current context.
+- **Scripts.** The scripts for the local cluster, in `general` and in the service repositories, are bash scripts with a `#!/usr/bin/env bash` shebang and `set -euo pipefail`, so they stop at the first error. They find their files relative to their own location, not the current directory, so they can be run from any path. Every `kubectl` command in them names the context of the local cluster (`--context kind-mi`), so a script never acts on another cluster, such as AKS, that happens to be the current context.
 - **Databases.** No database runs in the local cluster. PostgreSQL and MongoDB are the managed instances in the cloud (see 1.10), and each of them has a dev database for every service it holds, used only from local kind clusters. The staging and production deployments never use the dev databases, and a local cluster never connects to the staging or production databases. The dev databases have their own credentials, which give access to the dev databases only and are never stored in Git (see 1.9). The dev databases are shared by the whole team, so their data is test data only.
 - **RabbitMQ.** How RabbitMQ is reached from the local cluster follows from where it is hosted, see 1.12 item 2.
 

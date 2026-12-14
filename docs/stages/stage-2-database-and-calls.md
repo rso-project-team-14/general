@@ -1,6 +1,6 @@
 # Stage 2: Database and API call
 
-<!-- sha256: 814e2e8779c81555012e11c31efb9ffaf379961da8da01ad0e00a983d10c6b32 -->
+<!-- sha256: d272a439f30077b638bef585edfb538471b8040651b2759559327bb580acf5a0 -->
 
 Back to [plan.md](../../plan.md). Previous stage: [Stage 1](stage-1-demo.md). Next stage: [Stage 3](stage-3-cloud.md).
 
@@ -11,7 +11,7 @@ Add what Stage 1 left out: connect the databases, and make an API call from a se
 ## Scope
 
 ### In scope
-- Each service connects to its own database, managed PostgreSQL, or MongoDB for `challenge` (see `plan.md` 1.10 for how the connection details reach the services), through a real `internal/store`. The databases stay empty: one database per service, no business tables.
+- Each service connects to its own database, PostgreSQL, or MongoDB for `challenge`, through a real `internal/store`. In AKS these are the managed instances. In the local cluster they run inside the cluster, deployed by the shared chart in `general` (see `plan.md` 1.5 and 1.10, also for how the connection details reach the services). The databases stay empty: one database per service, no business tables.
 - `GET /health/ready` now also checks that the service's own database is reachable, and fails when it is not.
 - An API call from a service to another service, or to an external API, through a real `internal/client`. Which call is made is still to be decided.
 - The OpenAPI spec of each service, in its own repository, is kept up to date with its endpoints.

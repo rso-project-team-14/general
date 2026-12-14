@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 15455c0b4eb6d7e565a452811d1f3492a28b40c28e6fdc42c4f04337d41a81d2 -->
+<!-- sha256: 88ada7bda165d8aa1664a4271199041be9f63f8c0b9b2ce054a01aaef1acb2ef -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -124,15 +124,22 @@ Every Go service repository has a `Makefile` in its root, so that building, test
 | Target | What it does |
 |---|---|
 | `make build` | Compiles the service into the binary `bin/<service>`. |
-| `make test` | Runs the unit tests of the whole module. |
+| `make test` | Runs the unit tests of the whole module and shows the result of each package on its own line: green if the package passed, red if it failed (including a failing test or a package that does not compile). It ends with a summary line, green if every test passed and red if anything failed, and it fails if any test failed. |
 | `make lint` | Runs `go vet` on the whole module and checks that every Go file is formatted with `gofmt`. It fails if `go vet` reports a problem or a file is not formatted, and lists those files. |
 
-The unit tests are always run through `make test`, and linting through `make lint`, by people, by agents, and by the pipeline. The linting uses only the tools that come with Go, so nothing has to be installed for it. `make lint` only checks: it never reformats files, so formatting is fixed with `gofmt -w .` (or the editor). Other targets (for example running the service) are added later, only when they are decided. The Makefile does not build Docker images and does not deploy.
+The unit tests are always run through `make test`, and linting through `make lint`, by people, by agents, and by the pipeline. The linting and the coloured test output use only the tools that come with Go and standard shell tools (`bash` and `awk`), so nothing has to be installed for them. The colours are plain ANSI codes, which terminals and the GitHub Actions log both show. `make lint` only checks: it never reformats files, so formatting is fixed with `gofmt -w .` (or the editor). Other targets (for example running the service) are added later, only when they are decided. The Makefile does not build Docker images and does not deploy.
 
 The reference `Makefile`, the same in every Go service apart from the service name:
 
 ```makefile
 SERVICE := <service>
+
+SHELL := bash
+.SHELLFLAGS := -o pipefail -c
+
+GREEN := \033[32m
+RED   := \033[31m
+RESET := \033[0m
 
 .PHONY: build test lint
 
@@ -140,7 +147,9 @@ build:
 	go build -o bin/$(SERVICE) ./cmd/$(SERVICE)
 
 test:
-	go test ./...
+	@if go test ./... 2>&1 | awk '/^ok/ {print "$(GREEN)" $$0 "$(RESET)"; next} /^FAIL|--- FAIL|^panic:/ {print "$(RED)" $$0 "$(RESET)"; next} {print}'; \
+	then printf '$(GREEN)PASS: all tests passed$(RESET)\n'; \
+	else printf '$(RED)FAIL: some tests failed$(RESET)\n'; exit 1; fi
 
 lint:
 	go vet ./...

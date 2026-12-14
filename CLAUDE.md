@@ -30,7 +30,7 @@ This is the `general` repository of the Mi project (team 14).
 | `challenge-service` | Challenge service |
 | `participation-service` | Participation service |
 | `impact-service` | Donation & Impact service |
-| `ui` | React + TypeScript frontend (repository to be created) |
+| `ui` | React + TypeScript frontend, and the clickable mockup |
 
 Issues in the other repositories are named with the repository name as a prefix, for example `[challenge-service] Create CLAUDE.md file`.
 

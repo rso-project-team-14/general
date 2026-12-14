@@ -1,8 +1,8 @@
 # Stage 2: Database and API call
 
-<!-- sha256: a986e73ca3cf84c870804a525a775537bd4c358acab71ae6f93045fb8caca522 -->
+<!-- sha256: bcdb05995e3b58e1c12a10bea25689108f8ca4a493141fce8fb6671ee3c77128 -->
 
-Back to [plan.md](../../plan.md). Previous stage: [Stage 1](stage-1-demo.md). Next stage: [Stage 3](stage-3-cloud.md).
+Back to [plan.md](../../plan.md). Previous stage: [Stage 1.5](stage-1-5-mockup.md). Next stage: [Stage 3](stage-3-cloud.md).
 
 ## Goal
 

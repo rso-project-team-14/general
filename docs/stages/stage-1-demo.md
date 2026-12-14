@@ -1,8 +1,8 @@
 # Stage 1: Basic demo
 
-<!-- sha256: 667e901bd9eddd3d8d2611e4a7bab2744bda86e5f6f8608852fb1fbf0481055a -->
+<!-- sha256: ea2d7f4794099cc0e765e666d6b554de159ce92c959cc02ae111c328c88399a6 -->
 
-Back to [plan.md](../../plan.md). Next stage: [Stage 2](stage-2-database-and-calls.md).
+Back to [plan.md](../../plan.md). Next stage: [Stage 1.5](stage-1-5-mockup.md).
 
 ## Goal
 

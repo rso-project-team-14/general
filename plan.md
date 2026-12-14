@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 56753d5229497ead0db91893ea832fbb39e9394e34d9867111b149cf35b12680 -->
+<!-- sha256: 64ed7b42b9782f253ab1e970a280e3ed739cc7a559f2aee3d19ef6d49f92d17e -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -403,7 +403,7 @@ A service's `CLAUDE.md` should contain:
 
 1. **Purpose and place.** Which service this repository is (the short name from 1.3) and a link to its part of section 2.1 once that section is written. Do not copy the description of its responsibility.
 2. **Link to `general`.** The repository `rso-project-team-14/general`, where the plan lives, with a pointer to `plan.md` as the source of truth. Nothing more. In particular, no summary of the plan, and no restating of the git workflow, which is in 1.13.
-3. **Dependencies on `general` (required).** A table of the files in `general` that this repository depends on, each with a link and the hash recorded when the file was last read in full. The files are `plan.md`, the API contracts it depends on (its own and those of the services it talks to), and the stage document it is implementing. The suggested text below defines how the hashes are checked.
+3. **Dependencies on `general` (required).** A table of the files in `general` that this repository depends on, each with a link and the hash of the version that this repository implements. The files are `plan.md`, the API contracts it depends on (its own and those of the services it talks to), and the stage document it is implementing. The suggested text below defines how the hashes are checked: at the start of every session and before every change, and a change in `general` is shown to the user, who decides whether it is implemented now or later.
 4. **Repository specifics.** Only what is specific to this repository and is not in the plan: the language version, the internal layout of the repository, deviations from the conventions in 1.6, and implementation choices for the events and data rules in 1.7 and 1.8. Never restate a convention or rule from the plan (for example UUID v4, the port, the health endpoints, money in cents, the database-per-service rule). If this repository has to differ from the plan, say so here as a deviation, and report it as a change in `general`.
 5. **Commands.** Only the commands beyond the Makefile targets in 1.4 (`make build`, `make test`, and `make lint`), such as how to run the service. Migrations are applied at startup, so there is no command for them. How to build the image, load it into the local cluster, and install it is in the repository's `README.md` (see 1.5), and the `CLAUDE.md` links to it instead of repeating it.
 6. **Rules for Claude.** Only rules about behavior that are not in the plan:
@@ -418,18 +418,20 @@ Suggested text for the dependencies (item 3):
 
 > ## Documents from `general` this repository depends on
 >
-> These files in the `general` repository (`rso-project-team-14/general`, branch `main`) describe what this repository implements. Each one has a content hash on line 3. "Last read hash" is the hash from the last time the file was read in full.
+> These files in the `general` repository (`rso-project-team-14/general`, branch `main`) describe what this repository implements. Each one has a content hash on line 3. "Implemented hash" is the hash of the version of the file that this repository implements.
 >
-> | File | Link | Last read hash |
+> | File | Link | Implemented hash |
 > |---|---|---|
 > | `plan.md` | `https://github.com/rso-project-team-14/general/blob/main/plan.md` | _none yet_ |
 > | `api/<this-service>.md` | `https://github.com/rso-project-team-14/general/blob/main/api/<this-service>.md` | _none yet_ |
 > | `docs/stages/<current-stage>.md` | `https://github.com/rso-project-team-14/general/blob/main/docs/stages/<current-stage>.md` | _none yet_ |
 >
-> Before implementing a feature, check each file in the table:
+> Check each file in the table at the start of every session, and again before you make any change in this repository:
 > 1. Read only line 3 of the file. For example: `curl -s https://raw.githubusercontent.com/rso-project-team-14/general/main/plan.md | sed -n 3p`. It looks like `<!-- sha256: ... -->`.
-> 2. If the hash is the same as "Last read hash", the file did not change. Do not re-read it.
-> 3. If it is different, or the recorded hash is `none yet`, read the whole file and apply the changes that concern this repository. Then write the new hash into the table.
+> 2. If the hash is the same as "Implemented hash", the file did not change. Do not re-read it.
+> 3. If it is different, or the recorded hash is `none yet`, read the whole file and compare it with this repository. Find what the file now asks for that concerns this repository and that the repository does not do yet, or does differently.
+> 4. Surface the result to the user before anything else, even if they asked for something unrelated. Say which file changed and list each change that concerns this repository, in a few words each. Then ask whether to implement the changes now or later. Never implement them silently, and never skip telling the user.
+> 5. If the user says now, implement the changes, then write the new hash into the table. If the user says later, do not change the table, so the changes are surfaced again in the next session. If nothing in the file concerns this repository, tell the user so and write the new hash into the table.
 >
 > The `changelog/` directory in `general` is a historical record for people. Do not use it to detect changes. Read an entry only when you need to understand why something was changed.
 

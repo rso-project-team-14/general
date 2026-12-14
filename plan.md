@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 291dde7903f16bef431df79bb73261398eae45dfbb1cb6e5094e434758ea5768 -->
+<!-- sha256: eb2458cd4e2c5ca300578d922dc061e0308c310e97edd784232b17b832e6d710 -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -208,7 +208,21 @@ Local development is set up in a Kubernetes cluster created with [kind](https://
   - Each request has an `X-Request-ID` header. It is generated at the edge if missing, returned in responses, passed on in calls to other services, and included in every request-related log line as `request_id`.
   - Credentials, tokens, and sensitive user data are never logged.
   - Logging to stdout does not depend on where the logs are collected. Centralized logging is an open decision (see 1.12 item 14). Until it is in place, `kubectl logs` is used for debugging.
-- **Errors:** RFC 7807 `application/problem+json` for all 4xx and 5xx responses.
+- **Response bodies:** every service shapes its JSON responses the same way.
+  - The HTTP status code carries the result (for example 200, 201 with a `Location` header, 204 with no body, 400, 404, 409, 422). The body never repeats it, so there is no `success` or `status` field.
+  - A single resource is returned as the object itself, with no envelope, for example `{"id": "...", "title": "..."}`.
+  - A list is always returned in the same wrapper, never as a bare top-level array: `{"items": [...], "nextCursor": "..."}`.
+  - A list that belongs to one resource and can grow (for example the participations of a challenge) is not embedded in that resource. It has its own list endpoint, such as `/challenges/{id}/participations`, so a single resource never needs paging.
+  - Field names are camelCase, the same as in the event payloads (see 1.7).
+  - Every field is always present. A field with no value is `null`, never left out.
+  - A monetary amount is an object with the amount in cents and the currency, for example `{"amount": 1500, "currency": "EUR"}` (see 1.8).
+- **Pagination:** every list endpoint is paginated from the start, even if the list is expected to stay small, so that clients never assume they got the whole list.
+  - Cursor-based: the request takes `?limit=<n>&cursor=<cursor>`. The cursor is an opaque string: the client only passes back the `nextCursor` it received, and never builds or reads one.
+  - `limit` defaults to 20 and is at most 100. A larger value is lowered to 100, not rejected.
+  - `nextCursor` is `null` on the last page.
+  - Every list has a fixed order that ends with a unique field (for example `createdAt`, then `id`), so pages never skip or repeat an item.
+  - No total count by default. An endpoint that needs one adds a `total` field to its wrapper.
+- **Errors:** RFC 9457 `application/problem+json` (the successor of RFC 7807, with the same format) for all 4xx and 5xx responses. A validation error lists the invalid fields in an extra `errors` field, an array of `{"field": "...", "message": "..."}`.
 - **Timestamps:** UTC, ISO 8601 with `Z`.
 - **IDs:** UUID v4 for all entities.
 - **Graceful shutdown:** on SIGTERM the service stops accepting requests, finishes in-flight work, closes its RabbitMQ consumer, then exits.
@@ -258,7 +272,7 @@ Payloads are versioned through the `version` field. A breaking change means a ne
 
 - **The copy is built from events.** When `challenge` receives a new challenge, it emits `ChallengePublished`. `participation` consumes the event and updates its copy in its own database. It applies an event only if its `version` is higher than the stored one, so duplicate and old events do no harm.
 - **The copy holds only the contract fields.** These are the fields `participation` needs for validation (type, validity window, status, questions and their rules), as fixed by the contract in `api/`. It never holds the budget, the goal, or the progress, which stay in `challenge`. `participation` never reads or writes the database of `challenge`.
-- **Bootstrap through the snapshot endpoint.** `challenge` provides a service-to-service endpoint, `GET /api/v1/challenges/snapshot`, that returns the current state (the latest version) of all challenges, paginated. It is not routed through the public gateway. A `participation` that starts for the first time, or restarts and has lost its copy, rebuilds the copy from it: it subscribes to the events first, then loads the snapshot, applying the same version rule, so no event is missed. `/health/started` stays failing until this bootstrap is complete (see 1.6).
+- **Bootstrap through the snapshot endpoint.** `challenge` provides a service-to-service endpoint, `GET /api/v1/challenges/snapshot`, that returns the current state (the latest version) of all challenges, paginated like every list (see 1.6). It is not routed through the public gateway. A `participation` that starts for the first time, or restarts and has lost its copy, rebuilds the copy from it: it subscribes to the events first, then loads the snapshot, applying the same version rule, so no event is missed. `/health/started` stays failing until this bootstrap is complete (see 1.6).
 - **Consequences.** `participation` keeps working when `challenge` is down, and only misses new challenges until it is back. The copy is eventually consistent: a challenge created a moment ago may be unknown to `participation`, and a submission for it is rejected until the event arrives.
 - **`participation` stays a separate service.** Per-user attempts and group-wide counters in `challenge` are different consistency problems, and `participation` owns validation and the copy, so it is not a thin service.
 

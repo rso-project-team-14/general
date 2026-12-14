@@ -1,6 +1,6 @@
 # Stage 1.5: Clickable mockup
 
-<!-- sha256: 5d7e725cf63e00111874f57bb8829d7bc689d503e0f5b1ef5f0947748d1a17c6 -->
+<!-- sha256: 0a6b3c53662287d275c75effe9b34de9ea91bc9b5d269dea0b8aa2ad5ac806b0 -->
 
 Back to [plan.md](../../plan.md). Previous stage: [Stage 1](stage-1-demo.md). Next stage: [Stage 2](stage-2-database-and-calls.md).
 
@@ -12,13 +12,13 @@ The mockup is not the frontend. It shares no code with the React application in 
 
 ## Who does what
 
-- **Agents** build the mockup from the user stories below, and apply the changes that come out of customer feedback.
-- **The team** writes and agrees on the user stories, shows the mockup to customers, and turns their feedback into changed user stories.
+- **Agents** build the mockup from the user stories (see "User stories" below), and apply the changes that come out of customer feedback.
+- **The team** agrees on the user stories, asks for changes to them with comments in the user stories document, shows the mockup to customers, and turns their feedback into changed user stories.
 
 ## Scope
 
 ### In scope
-- One HTML file, `mockup/index.html` in the `ui` repository, with every screen of the user stories below.
+- One HTML file, `mockup/index.html` in the `ui` repository, with every screen of the user stories.
 - **No dependencies.** The file opens with a double click in any current browser, directly from the disk (`file://`), with no server, no build step, and no internet connection. All CSS and JavaScript are inside the file. It loads no external scripts, stylesheets, fonts, or images, and uses no CDN. Icons and pictures are inline SVG or plain CSS.
 - **Clickable.** Every button, link, and menu item leads somewhere. Moving between screens does not reload the page. Each screen has its own address in the URL hash (for example `#/challenges`), so the browser's back button works and a link to one screen can be shared. Forms accept input and show a believable result (for example a confirmation), but nothing is saved: reloading the page returns to the starting state.
 - **Hardcoded sample data.** Every field shows a believable made-up value: names such as John Doe and Jane Smith, companies such as Acme d.o.o., organizations such as Green Future, Lorem ipsum for longer text, and amounts in EUR. The same thing has the same values on every screen: a challenge has one name, one goal, and one progress everywhere it appears.
@@ -42,18 +42,15 @@ The mockup is not the frontend. It shares no code with the React application in 
 
 ## User stories
 
-_To be written._ The screens of the mockup are built from these stories, and each screen names the story it belongs to.
+The user stories live in one Google Doc: [Mi: User stories](https://docs.google.com/document/d/1dmTmYZ5QVQDGkW71gLMZ3uer-vZLx6Y2cQ34MK2ni-s/edit). That document is the only copy, and it is not repeated here. The screens of the mockup are built from it, and each screen names the story it belongs to.
 
-Each story gets an ID (`US-01`, `US-02`, ...), the role it is for, the story itself ("As a ..., I want ..., so that ..."), and the screens it needs.
+Each story has an ID (`US-01`, `US-02`, ...), a short name, and the story itself ("As a ..., I want ..., so that ...").
 
-Roles from the product summary (`plan.md` section 1.1), to be confirmed while the stories are written:
-- **Employee:** joins their company, completes challenges, and sees their own challenges and impact.
-- **Company:** creates challenges with a goal and a budget, chooses the organization that receives the donation, and sees aggregated results only.
-- **Charity organization:** receives donations. Whether it has screens of its own is decided with the stories.
+To ask for a change, a collaborator adds a comment on the part of the document it concerns. The change is then made in the document, and the mockup follows it.
 
 ## Checklist
 
-- [ ] The user stories are written and agreed on by the team
+- [ ] The user stories in the user stories document are agreed on by the team, with no open comments
 - [ ] `mockup/index.html` exists in the `ui` repository and opens from the disk with a double click, with no server and no internet connection
 - [ ] The browser's developer tools show no network request and no error while all screens are clicked through
 - [ ] Every user story has its screens, and every button, link, and menu item leads somewhere

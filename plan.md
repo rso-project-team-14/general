@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: a7e3a9bfbf79da397f699d375058a829d39c2ca0e0a0fbd51619d0efffa898db -->
+<!-- sha256: 37b5877d5aaee2a5e46f5f94809362fe68b514d5c0c90bf6a158779116030eed -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -162,12 +162,13 @@ Local development is set up in a Kubernetes cluster created with [kind](https://
 
   The ports of the services themselves are not part of this table: each service listens on 8080 inside its container (see 1.6) and is reached only through the gateway.
 - **Setup.** `kind/bootstrap.sh` creates the cluster, installs Envoy Gateway, and applies `kind/gateway.yaml`, which holds the shared `GatewayClass`, `Gateway`, and `EnvoyProxy` configuration of the local cluster. Envoy Gateway is pinned to one version (v1.10.1), so everyone runs the same one. The services are installed afterwards with their own charts (see 1.10).
+- **Scripts.** The scripts for the local cluster, in `general` and in the service repositories, are bash scripts with a `#!/usr/bin/env bash` shebang and `set -euo pipefail`, so they stop at the first error. Every `kubectl` command in them names the context of the local cluster (`--context kind-mi`), so a script never acts on another cluster, such as AKS, that happens to be the current context.
 - **Databases.** No database runs in the local cluster. PostgreSQL and MongoDB are the managed instances in the cloud (see 1.10), and each of them has a dev database for every service it holds, used only from local kind clusters. The staging and production deployments never use the dev databases, and a local cluster never connects to the staging or production databases. The dev databases have their own credentials, which give access to the dev databases only and are never stored in Git (see 1.9). The dev databases are shared by the whole team, so their data is test data only.
 - **RabbitMQ.** How RabbitMQ is reached from the local cluster follows from where it is hosted, see 1.12 item 2.
 
 ### 1.6 Runtime conventions (apply to every service)
 
-- **Ports:** HTTP on 8080 inside the container. Ports are set through the Kubernetes Service, not hard-coded elsewhere.
+- **Ports:** HTTP on 8080 inside the container. Ports are set through the Kubernetes Service, not hard-coded elsewhere. The frontend is the exception: its nginx listens on 80 inside its container, and its Service still exposes 8080 and targets port 80.
 - **Base path and API versioning:** inside a service, REST endpoints live under `/api/v1/...`, so every service has the same paths, for example `/api/v1/ping`. From outside, the path is `/api/<service>/v1/...`: the gateway adds the service name to the path (see 1.10).
   - The major API version is part of the URL (`v1`, `v2`, ...).
   - A breaking change needs a new major version. Backward-compatible changes stay in the current version.
@@ -271,11 +272,11 @@ The open questions about this design are in 1.12 (items 10, 11, and 12).
 - One Helm chart per service, plus an umbrella chart that deploys all of them together.
 - **Where the Kubernetes files live.** Files shared by the whole system live in `general`, under `charts/`. Files that belong to one service live in that service's repository, next to its code.
   - **In `general`:** the umbrella chart, and the shared resources that no single service owns: the Gateway API `GatewayClass` and `Gateway`, the Envoy Gateway configuration (including the NodePort setup for the local cluster, see 1.5), and the namespace. The local cluster definition is also here (`kind/`, see 1.5). Until the shared chart in `charts/` is created, the shared gateway resources of the local cluster are plain manifests in `kind/gateway.yaml`.
-  - **In each service repository (and in `ui`):** the chart of that service: its Deployment, Service, ConfigMap, the `HTTPRoute` for its own path, and its values per environment (local, `staging`, `production`). The `HTTPRoute` attaches to the shared `Gateway` from `general`, so a service never defines its own gateway.
+  - **In each service repository (and in `ui`):** the chart of that service: its Deployment, Service, ConfigMap, the `HTTPRoute` for its own path, and its values per environment (local, `staging`, `production`). The `HTTPRoute` attaches to the shared `Gateway` from `general`, so a service never defines its own gateway. Until a repository's chart is created, it keeps plain manifests for the local cluster (Deployment, Service, and `HTTPRoute`) in `deployment/kind/`, the same way the shared gateway resources are kept in `kind/gateway.yaml`.
   - The umbrella chart uses the service charts as dependencies, so each service repository publishes its chart as a versioned package. Where they are published follows the container registry decision in 1.11.
 - Resources per container: small requests and limits, enough to fit a student-sized AKS node pool.
 - Startup, readiness, and liveness probes use `/health/started`, `/health/ready`, and `/health/live`.
-- Configuration in ConfigMaps, credentials in Secrets, both referenced from the Deployment. The image itself carries no environment-specific values, so the same image runs in every environment.
+- Configuration in ConfigMaps, credentials in Secrets, both referenced from the Deployment. The image itself carries no environment-specific values, so the same image runs in every environment. The frontend reads its environment-specific settings at runtime from `/config.json`, which its ConfigMap mounts into the nginx container. Nothing environment-specific is built into the frontend bundle, and everything in `config.json` is visible to every browser, so it never holds secrets.
 - Environment-specific configuration is kept in the Helm values of each environment. Actual secrets are never stored in Git (see 1.9).
 - Changes to environment-based configuration must trigger a rolling update of the affected Deployment so that the pods receive the new values.
 - **Gateway API with Envoy, not an Ingress.** The nginx Ingress controller is not used, because it is no longer supported. The cluster entry point is a Kubernetes Gateway API `Gateway`, with Envoy as the implementation behind it. `HTTPRoute` resources route `/` to the frontend and `/api/<service>/` to the matching service, where `<service>` is the short name from 1.3 (`company-membership`, `challenge`, `participation`, or `donation-impact`). The gateway rewrites the path before it reaches the service: it removes the service name, so `/api/challenge/v1/ping` arrives at the `challenge` service as `/api/v1/ping`. The services themselves never see the service name in the path. The frontend container still serves its static files with its own nginx, which is unrelated to the Ingress controller.
@@ -404,7 +405,7 @@ A service's `CLAUDE.md` should contain:
     - If the plan looks wrong or contradicts the code, say so instead of quietly diverging from it.
     - Never commit secrets.
 
-The frontend's `CLAUDE.md` uses the same items. Its repository specifics (item 4) are things like the package manager once it is decided, and the contracts of the services it calls are rows in the dependency table (item 3).
+The frontend's `CLAUDE.md` uses the same items. Its repository specifics (item 4) are things like the Node version, the package manager, and the build and test tooling, and the contracts of the services it calls are rows in the dependency table (item 3).
 
 Suggested text for the dependencies (item 3):
 

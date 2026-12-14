@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 62ab6dcaea3e2cce70f99f4fc1d39b8034e6617755b9456806657c2a373bb885 -->
+<!-- sha256: 8ccc0c92f0b3f17117a0e5e116835e88629e78a543a1218552f7f0cec67efa8c -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -112,7 +112,7 @@ Every Go service has the same internal structure in its own repository. The code
 - `internal/client` is the outgoing calls, to other services or to outside. It only makes the call: it builds the request, sets timeouts, passes the `X-Request-ID` header on, and turns the response into the logic's own types and errors. It holds no rules. Like the store, it implements an interface that `domain` defines, so a test can replace it with a mock. With several targets it gets one subdirectory per target, such as `client/challenge/`.
 - `internal/config` reads and validates the configuration variables from 1.6 and hands them to the other parts.
 - Dependencies point one way: `http` calls `domain`, and `domain` calls the store and the clients through interfaces that it defines. `store`, `client`, and `domain` know nothing about `http`, and `domain` does not import the `store` or `client` packages. `main.go` connects the parts: it creates the store and the clients and passes them to the logic, and passes the logic to the HTTP side. A handler never uses the store or a client directly, so even the readiness check goes through the logic.
-- All Go code except `main.go` is under `internal/`, so other modules cannot import it. A package at the repository root, outside `internal/`, would be added only to publish something to other modules on purpose (see 1.12 item 10).
+- All Go code except `main.go` is under `internal/`, so other modules cannot import it. A package at the repository root, outside `internal/`, would be added only to publish something to other modules on purpose (see 1.12 item 7).
 - Directories for later needs (for example RabbitMQ messaging, which follows the same pattern as the store and the clients) are added next to the ones above when they are needed.
 - Adding an endpoint means adding the logic to `domain` and a handler and a route to `http`. `main.go` and the other directories stay as they are. The frontend is not a Go project and has its own layout.
 
@@ -218,7 +218,7 @@ Local development is set up in a Kubernetes cluster created with [kind](https://
   - Log lines use the same field names in every service, where they apply: `time`, `level`, `service`, `msg`, `request_id`, `method`, `path`, `status`, `duration_ms`. `msg` is the message field, the default name in `log/slog`.
   - Each request has an `X-Request-ID` header. It is generated at the edge if missing, returned in responses, passed on in calls to other services, and included in every request-related log line as `request_id`.
   - Credentials, tokens, and sensitive user data are never logged.
-  - Logging to stdout does not depend on where the logs are collected. Centralized logging is an open decision (see 1.12 item 11). Until it is in place, `kubectl logs` is used for debugging.
+  - Logging to stdout does not depend on where the logs are collected. Centralized logging is an open decision (see 1.12 item 8). Until it is in place, `kubectl logs` is used for debugging.
 - **Response bodies:** every service shapes its JSON responses the same way.
   - The HTTP status code carries the result (for example 200, 201 with a `Location` header, 204 with no body, 400, 404, 409, 422). The body never repeats it, so there is no `success` or `status` field.
   - A single resource is returned as the object itself, with no envelope, for example `{"id": "...", "title": "..."}`.
@@ -240,37 +240,29 @@ Local development is set up in a Kubernetes cluster created with [kind](https://
 
 ### 1.7 Messaging contract
 
-> **Not finished.** This plan for the RabbitMQ events is a first draft and will surely be reworked. Treat the exchange, routing keys, event names, payloads, and delivery rules below as provisional.
+> **Not finished.** This plan for RabbitMQ is a first draft and will surely be reworked. Treat the exchange, the delivery rules, and the envelope below as provisional.
+
+This section holds only the rules shared by every event. Which events exist, who publishes and consumes them, their routing keys, and their payloads are part of the business flow, and are planned in the stage document of the stage that implements them.
 
 - **Broker:** RabbitMQ.
 - **Exchange:** one topic exchange `mi.events`, durable.
-- **Routing keys:** `challenge.completed` and `donation.authorized`.
 - **Delivery:** at-least-once. Every consumer must be idempotent.
-- **Queues:** one durable queue per consuming service, bound to the routing keys it needs. For example, `challenge.challenge-completed`.
+- **Queues:** one durable queue per consuming service, bound to the routing keys it needs.
 - **Failures:** each queue has a dead-letter exchange `mi.events.dlx`. Messages that fail after 3 retries go there and are logged.
-- **Idempotency:** every consumer keeps a `processed_events(event_id PRIMARY KEY, processed_at)` table in its own database (a `processed_events` collection with `event_id` as `_id` in `challenge_db`). The event is applied and recorded in the same transaction.
+- **Idempotency:** every consumer keeps a `processed_events(event_id PRIMARY KEY, processed_at)` table in its own database (in a MongoDB database, a `processed_events` collection with `event_id` as `_id`). The event is applied and recorded in the same transaction.
 
 Event envelope (JSON, every event):
 
 ```json
 {
   "eventId": "uuid-v4",
-  "type": "ChallengeCompleted",
+  "type": "<EventName>",
   "version": 1,
   "occurredAt": "2026-11-09T12:00:00Z",
-  "producer": "participation",
+  "producer": "<service>",
   "payload": { }
 }
 ```
-
-Event catalog:
-
-| Event | Producer | Consumers | Payload (summary) |
-|---|---|---|---|
-| `ChallengeCompleted` | participation | challenge | `participationId`, `challengeId`, `companyId`, `userId`, `completedAt` |
-| `DonationAuthorized` | challenge | donation-impact | `donationId`, `challengeId`, `companyId`, `organizationId`, `amount`, `currency`, `sourceChallengeIds` |
-
-`ChallengeCompleted` is only published after the submission passed validation in `participation`, so the payload carries no validity flag. Whether payloads carry `userId` is an open decision, see 1.12 item 9.
 
 Payloads are versioned through the `version` field. A breaking change means a new version number, and the old version stays supported until all consumers have moved on.
 
@@ -330,12 +322,9 @@ These need an answer from the team or the course staff.
 4. **Charity organizations:** seeded data only, or an admin endpoint to add them. Not needed for Stage 1.
 5. **Currency:** single currency (EUR) or multiple. Default assumption: EUR only.
 6. **Frontend language:** Slovenian, English, or both. Default assumption: English UI with Slovenian project docs.
-7. **Donation timing:** does a donation fire on every successful completion (capped by the remaining budget, using the amount per success), or once when the group goal is reached? This decides the core logic of the `challenge` service.
-8. **Personal challenges:** do they use the same flow as group challenges? If yes, is the goal of a personal challenge just one completion by that user, and does it also trigger a donation?
-9. **User identity in events:** should `DonationAuthorized` (and `ChallengeCompleted`) carry `userId`, so `donation-impact` can attribute personal impact, with anonymity enforced only in its company-facing read API? Or should events carry no user data, which makes personal impact harder to compute?
-10. **Shared client code:** should a service publish a client for the others to import (a package at its repository root, or a small separate module)? Today each service writes its own `internal/client` against the contract in `api/`, which shares no code and keeps the repositories independent, and that stays the default. Whether code is shared between repositories is discussed in issue #6.
-11. **Centralized logging:** the services log to stdout (see 1.6), but where the logs are collected is still to be chosen, mainly by cost. Azure Monitor / Log Analytics is evaluated first because it integrates with AKS. Grafana Loki is the alternative. Centralized logging, including log-based alerts, is required for the corresponding project criterion.
-12. **Secret management in production:** for now the credentials live in Kubernetes Secrets (see 1.9). Azure Key Vault with Workload Identity and the Secrets Store CSI Driver is a possible later solution for production. It is not decided.
+7. **Shared client code:** should a service publish a client for the others to import (a package at its repository root, or a small separate module)? Today each service writes its own `internal/client` against the contract in `api/`, which shares no code and keeps the repositories independent, and that stays the default. Whether code is shared between repositories is discussed in issue #6.
+8. **Centralized logging:** the services log to stdout (see 1.6), but where the logs are collected is still to be chosen, mainly by cost. Azure Monitor / Log Analytics is evaluated first because it integrates with AKS. Grafana Loki is the alternative. Centralized logging, including log-based alerts, is required for the corresponding project criterion.
+9. **Secret management in production:** for now the credentials live in Kubernetes Secrets (see 1.9). Azure Key Vault with Workload Identity and the Secrets Store CSI Driver is a possible later solution for production. It is not decided.
 
 ### 1.13 Git workflow and environments
 

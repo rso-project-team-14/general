@@ -10,4 +10,4 @@ Affected:
 - `plan.md` section 1.10, files in each service repository: until a repository's Helm chart exists, it keeps plain manifests for the local cluster in `deployment/kind/`, like the shared `kind/gateway.yaml`.
 - `plan.md` section 1.14: the frontend's repository specifics are the Node version, the package manager, and the build and test tooling, no longer "the package manager once it is decided".
 
-Source: commit `97920da` ("feat: Initialize the UI for stage 1") in `rso-project-team-14/ui` (`config/`, `nginx.conf`, `Dockerfile`, `deployment/kind/`, `CLAUDE.md`).
+Source: the open pull request `vh/chore-improve-deployment-files` in `rso-project-team-14/ui` and the commit before it, `97920da` ("feat: Initialize the UI for stage 1") (`config/`, `nginx.conf`, `Dockerfile`, `deployment/kind/`, `CLAUDE.md`).

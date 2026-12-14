@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 3be68c6c92eeb85eb2c0d21dcc370e9d2b6933d53817bb4626555d783e06fbcf -->
+<!-- sha256: 37b5877d5aaee2a5e46f5f94809362fe68b514d5c0c90bf6a158779116030eed -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -162,12 +162,13 @@ Local development is set up in a Kubernetes cluster created with [kind](https://
 
   The ports of the services themselves are not part of this table: each service listens on 8080 inside its container (see 1.6) and is reached only through the gateway.
 - **Setup.** `kind/bootstrap.sh` creates the cluster, installs Envoy Gateway, and applies `kind/gateway.yaml`, which holds the shared `GatewayClass`, `Gateway`, and `EnvoyProxy` configuration of the local cluster. Envoy Gateway is pinned to one version (v1.10.1), so everyone runs the same one. The services are installed afterwards with their own charts (see 1.10).
+- **Scripts.** The scripts for the local cluster, in `general` and in the service repositories, are bash scripts with a `#!/usr/bin/env bash` shebang and `set -euo pipefail`, so they stop at the first error. Every `kubectl` command in them names the context of the local cluster (`--context kind-mi`), so a script never acts on another cluster, such as AKS, that happens to be the current context.
 - **Databases.** No database runs in the local cluster. PostgreSQL and MongoDB are the managed instances in the cloud (see 1.10), and each of them has a dev database for every service it holds, used only from local kind clusters. The staging and production deployments never use the dev databases, and a local cluster never connects to the staging or production databases. The dev databases have their own credentials, which give access to the dev databases only and are never stored in Git (see 1.9). The dev databases are shared by the whole team, so their data is test data only.
 - **RabbitMQ.** How RabbitMQ is reached from the local cluster follows from where it is hosted, see 1.12 item 2.
 
 ### 1.6 Runtime conventions (apply to every service)
 
-- **Ports:** HTTP on 8080 inside the container. Ports are set through the Kubernetes Service, not hard-coded elsewhere. The frontend is the exception: its nginx listens on 80 inside its container.
+- **Ports:** HTTP on 8080 inside the container. Ports are set through the Kubernetes Service, not hard-coded elsewhere. The frontend is the exception: its nginx listens on 80 inside its container, and its Service still exposes 8080 and targets port 80.
 - **Base path and API versioning:** inside a service, REST endpoints live under `/api/v1/...`, so every service has the same paths, for example `/api/v1/ping`. From outside, the path is `/api/<service>/v1/...`: the gateway adds the service name to the path (see 1.10).
   - The major API version is part of the URL (`v1`, `v2`, ...).
   - A breaking change needs a new major version. Backward-compatible changes stay in the current version.

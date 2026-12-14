@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 9b607203e3385189925aec836fe04dd7b000d9ae9973bb0f0799ab4a207033bc -->
+<!-- sha256: 62ab6dcaea3e2cce70f99f4fc1d39b8034e6617755b9456806657c2a373bb885 -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -31,8 +31,8 @@ Mi is a cloud-native prototype that connects companies, their employees, and cha
 | Service | Short name | Owns database | Responsibility |
 |---|---|---|---|
 | Company & Membership | `company-membership` | `company_db` | Companies, memberships, invite codes, user roles within a company |
-| Challenge | `challenge` | `challenge_db` (MongoDB) | Challenge templates and challenges, questions, business rules (validity, goal, budget, amount per success), group progress, donation trigger decision. Publishes challenges to other services as events and through the snapshot endpoint |
-| Participation | `participation` | `participation_db` | Starting and completing challenges, survey answers, **validation of submissions** against its own read-only copy of the challenges, repeat-prevention |
+| Challenge | `challenge` | `challenge_db` (MongoDB) | Challenge templates and challenges, questions, business rules (validity, goal, budget, amount per success), group progress, donation trigger decision. |
+| Participation | `participation` | `participation_db` | Starting and completing challenges, survey answers, **validation of submissions**, repeat-prevention |
 | Donation & Impact | `donation-impact` | `impact_db` | Charity organizations, donation ledger, personal and aggregated impact |
 
 The frontend is a separate deployable in its own repository, `ui`. It has no database.
@@ -42,7 +42,6 @@ Communication rules:
 - Asynchronous calls: RabbitMQ events, see section 1.7.
 - A service never reads or writes another service's database.
 - A service that needs data from another service calls its REST API or subscribes to events.
-- `participation` does not call `challenge` while users complete challenges. It keeps its own read-only copy of the challenges, built from `ChallengePublished` events. The only synchronous call is the snapshot request at startup (see 1.7 and 1.12 item 12).
 
 ### 1.4 Repositories
 
@@ -113,7 +112,7 @@ Every Go service has the same internal structure in its own repository. The code
 - `internal/client` is the outgoing calls, to other services or to outside. It only makes the call: it builds the request, sets timeouts, passes the `X-Request-ID` header on, and turns the response into the logic's own types and errors. It holds no rules. Like the store, it implements an interface that `domain` defines, so a test can replace it with a mock. With several targets it gets one subdirectory per target, such as `client/challenge/`.
 - `internal/config` reads and validates the configuration variables from 1.6 and hands them to the other parts.
 - Dependencies point one way: `http` calls `domain`, and `domain` calls the store and the clients through interfaces that it defines. `store`, `client`, and `domain` know nothing about `http`, and `domain` does not import the `store` or `client` packages. `main.go` connects the parts: it creates the store and the clients and passes them to the logic, and passes the logic to the HTTP side. A handler never uses the store or a client directly, so even the readiness check goes through the logic.
-- All Go code except `main.go` is under `internal/`, so other modules cannot import it. A package at the repository root, outside `internal/`, would be added only to publish something to other modules on purpose (see 1.12 item 13).
+- All Go code except `main.go` is under `internal/`, so other modules cannot import it. A package at the repository root, outside `internal/`, would be added only to publish something to other modules on purpose (see 1.12 item 10).
 - Directories for later needs (for example RabbitMQ messaging, which follows the same pattern as the store and the clients) are added next to the ones above when they are needed.
 - Adding an endpoint means adding the logic to `domain` and a handler and a route to `http`. `main.go` and the other directories stay as they are. The frontend is not a Go project and has its own layout.
 
@@ -203,9 +202,9 @@ Local development is set up in a Kubernetes cluster created with [kind](https://
   - The current user is `me`: `/users/me/impact`.
   - Methods: `GET` reads, `POST` on a collection creates (`201` with a `Location` header), `PATCH` changes some fields, `PUT` replaces the whole resource and is used only when that is really meant, and `DELETE` removes.
   - An action that is more than editing fields, such as closing a challenge or revoking an invite code, is `POST /{collection}/{id}/{verb}`, with the verb in lowercase kebab-case: `POST /challenges/{id}/close`, `POST /invite-codes/{id}/revoke`. A change of state is always such an action, even if it only changes a status field. A plain edit of fields stays `PATCH /{collection}/{id}`.
-  - Utility endpoints that are not resources are named for what they do and are the only exceptions to these rules: `/ping`, `/challenges/snapshot`, and the health endpoints.
+  - Utility endpoints that are not resources are named for what they do and are the only exceptions to these rules: `/ping` and the health endpoints.
 - **Health:** three endpoints, one for each Kubernetes probe type.
-  - `GET /health/started`: the service finished starting (configuration loaded, migrations applied, connections made, and for `participation` the challenge bootstrap complete). Until it succeeds, Kubernetes does not run the other two probes.
+  - `GET /health/started`: the service finished starting (configuration loaded, migrations applied, connections made). Until it succeeds, Kubernetes does not run the other two probes.
   - `GET /health/ready`: the service can handle requests now (its database and RabbitMQ are reachable). If it fails, the pod gets no traffic but is not restarted.
   - `GET /health/live`: the process is alive and not stuck. It checks no dependencies. If it fails, the container is restarted.
 - **Configuration:** the services follow the Twelve-Factor App approach to configuration: everything that differs between environments comes from environment variables.
@@ -219,7 +218,7 @@ Local development is set up in a Kubernetes cluster created with [kind](https://
   - Log lines use the same field names in every service, where they apply: `time`, `level`, `service`, `msg`, `request_id`, `method`, `path`, `status`, `duration_ms`. `msg` is the message field, the default name in `log/slog`.
   - Each request has an `X-Request-ID` header. It is generated at the edge if missing, returned in responses, passed on in calls to other services, and included in every request-related log line as `request_id`.
   - Credentials, tokens, and sensitive user data are never logged.
-  - Logging to stdout does not depend on where the logs are collected. Centralized logging is an open decision (see 1.12 item 14). Until it is in place, `kubectl logs` is used for debugging.
+  - Logging to stdout does not depend on where the logs are collected. Centralized logging is an open decision (see 1.12 item 11). Until it is in place, `kubectl logs` is used for debugging.
 - **Response bodies:** every service shapes its JSON responses the same way.
   - The HTTP status code carries the result (for example 200, 201 with a `Location` header, 204 with no body, 400, 404, 409, 422). The body never repeats it, so there is no `success` or `status` field.
   - A single resource is returned as the object itself, with no envelope, for example `{"id": "...", "title": "..."}`.
@@ -268,27 +267,12 @@ Event catalog:
 
 | Event | Producer | Consumers | Payload (summary) |
 |---|---|---|---|
-| `ChallengePublished` | challenge | participation | `challengeId`, `companyId`, `version`, `type`, `validFrom`, `validUntil`, `questions`, and the other fields `participation` needs to validate a submission, as fixed by the contract in `api/`. Not the budget, goal, or progress |
 | `ChallengeCompleted` | participation | challenge | `participationId`, `challengeId`, `companyId`, `userId`, `completedAt` |
 | `DonationAuthorized` | challenge | donation-impact | `donationId`, `challengeId`, `companyId`, `organizationId`, `amount`, `currency`, `sourceChallengeIds` |
-
-`ChallengePublished` is emitted when `challenge` receives a new challenge. The payload carries exactly the data `participation` needs at that `version`, as fixed by the contract, not the whole challenge. Which other changes emit events (edit, close, withdraw) is an open decision, see 1.12 item 12.
 
 `ChallengeCompleted` is only published after the submission passed validation in `participation`, so the payload carries no validity flag. Whether payloads carry `userId` is an open decision, see 1.12 item 9.
 
 Payloads are versioned through the `version` field. A breaking change means a new version number, and the old version stays supported until all consumers have moved on.
-
-**Read-only copy of the challenges in `participation` (decided)**
-
-`participation` validates submissions itself, against its own read-only copy of the challenges. It does not call `challenge` when a user completes a challenge.
-
-- **The copy is built from events.** When `challenge` receives a new challenge, it emits `ChallengePublished`. `participation` consumes the event and updates its copy in its own database. It applies an event only if its `version` is higher than the stored one, so duplicate and old events do no harm.
-- **The copy holds only the contract fields.** These are the fields `participation` needs for validation (type, validity window, status, questions and their rules), as fixed by the contract in `api/`. It never holds the budget, the goal, or the progress, which stay in `challenge`. `participation` never reads or writes the database of `challenge`.
-- **Bootstrap through the snapshot endpoint.** `challenge` provides a service-to-service endpoint, `GET /api/v1/challenges/snapshot`, that returns the current state (the latest version) of all challenges, paginated like every list (see 1.6). It is not routed through the public gateway. A `participation` that starts for the first time, or restarts and has lost its copy, rebuilds the copy from it: it subscribes to the events first, then loads the snapshot, applying the same version rule, so no event is missed. `/health/started` stays failing until this bootstrap is complete (see 1.6).
-- **Consequences.** `participation` keeps working when `challenge` is down, and only misses new challenges until it is back. The copy is eventually consistent: a challenge created a moment ago may be unknown to `participation`, and a submission for it is rejected until the event arrives.
-- **`participation` stays a separate service.** Per-user attempts and group-wide counters in `challenge` are different consistency problems, and `participation` owns validation and the copy, so it is not a thin service.
-
-The open questions about this design are in 1.12 (items 10, 11, and 12).
 
 ### 1.8 Data ownership and schema rules
 
@@ -297,7 +281,6 @@ The open questions about this design are in 1.12 (items 10, 11, and 12).
 - MongoDB (`challenge_db`) has no fixed table schema, so the flexible challenge shape is allowed. Fields every challenge must have (type, validity period, goal, budget, amount per success) are enforced by a MongoDB JSON Schema validator on the `challenges` collection. Challenge-specific content (for example survey questions) can vary per challenge. Indexes are created at startup.
 - **No coupling between databases.** Services share no tables and no schema, and how `challenge` stores a challenge internally is private to it. What one service sends to another is defined by a **fixed contract** in `api/` (endpoint shapes and event payloads). A consumer receives only the data it needs and keeps it in its own tables, shaped for its own use.
 - No foreign keys across databases. A reference to another service's entity is a plain UUID.
-- A service may keep a **read-only copy** of another service's data, built from events and the snapshot endpoint of the owner (see 1.7). The copy is never written by anything except the event and snapshot handling, and the owner stays the only source of truth. The one such copy for now is the challenges in `participation_db`. It holds only the fields named in the `ChallengePublished` contract, in normal columns of `participation_db` (PostgreSQL), with no JSONB or free-form data, because the contract is fixed.
 - Monetary amounts are stored as integers in cents, with an ISO 4217 currency code.
 
 ### 1.9 Security and privacy
@@ -350,12 +333,9 @@ These need an answer from the team or the course staff.
 7. **Donation timing:** does a donation fire on every successful completion (capped by the remaining budget, using the amount per success), or once when the group goal is reached? This decides the core logic of the `challenge` service.
 8. **Personal challenges:** do they use the same flow as group challenges? If yes, is the goal of a personal challenge just one completion by that user, and does it also trigger a donation?
 9. **User identity in events:** should `DonationAuthorized` (and `ChallengeCompleted`) carry `userId`, so `donation-impact` can attribute personal impact, with anonymity enforced only in its company-facing read API? Or should events carry no user data, which makes personal impact harder to compute?
-10. **Stale copy in `participation`:** the copy of the challenges is eventually consistent. How long a gap is acceptable between a challenge being created or closed in `challenge` and `participation` knowing about it? Is a periodic re-sync from the snapshot endpoint needed as a safety net, or is the snapshot at startup enough?
-11. **Shape of the contract and new challenge types:** the `ChallengePublished` contract is fixed, and `participation` stores it in normal columns. Challenges can still differ in content (survey questions now, other types later). How are the questions and validation rules expressed as fixed fields? And how is a new challenge type added later, for example as a new contract version that `participation` handles next to the old one? Survey is the only type for now.
-12. **Replication details (proposed defaults in brackets):** event granularity [one `ChallengePublished` event with the contract fields per new version]. Events for edit, close, and withdraw [not decided; a withdrawn or closed challenge needs some event, otherwise `participation` keeps accepting it]. Order and duplicates [apply only if the version is higher]. Snapshot endpoint shape [paginated, latest version of every challenge, optional filter by company]. Startup [`participation` not started until the bootstrap is complete].
-13. **Shared client code:** should a service publish a client for the others to import (a package at its repository root, or a small separate module)? Today each service writes its own `internal/client` against the contract in `api/`, which shares no code and keeps the repositories independent, and that stays the default. Whether code is shared between repositories is discussed in issue #6.
-14. **Centralized logging:** the services log to stdout (see 1.6), but where the logs are collected is still to be chosen, mainly by cost. Azure Monitor / Log Analytics is evaluated first because it integrates with AKS. Grafana Loki is the alternative. Centralized logging, including log-based alerts, is required for the corresponding project criterion.
-15. **Secret management in production:** for now the credentials live in Kubernetes Secrets (see 1.9). Azure Key Vault with Workload Identity and the Secrets Store CSI Driver is a possible later solution for production. It is not decided.
+10. **Shared client code:** should a service publish a client for the others to import (a package at its repository root, or a small separate module)? Today each service writes its own `internal/client` against the contract in `api/`, which shares no code and keeps the repositories independent, and that stays the default. Whether code is shared between repositories is discussed in issue #6.
+11. **Centralized logging:** the services log to stdout (see 1.6), but where the logs are collected is still to be chosen, mainly by cost. Azure Monitor / Log Analytics is evaluated first because it integrates with AKS. Grafana Loki is the alternative. Centralized logging, including log-based alerts, is required for the corresponding project criterion.
+12. **Secret management in production:** for now the credentials live in Kubernetes Secrets (see 1.9). Azure Key Vault with Workload Identity and the Secrets Store CSI Driver is a possible later solution for production. It is not decided.
 
 ### 1.13 Git workflow and environments
 

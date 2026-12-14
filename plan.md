@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: eb2458cd4e2c5ca300578d922dc061e0308c310e97edd784232b17b832e6d710 -->
+<!-- sha256: 9b607203e3385189925aec836fe04dd7b000d9ae9973bb0f0799ab4a207033bc -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -192,6 +192,18 @@ Local development is set up in a Kubernetes cluster created with [kind](https://
   - An older version stays available until all of its consumers have moved to the new one.
   - The health endpoints are not versioned.
   - The service's OpenAPI spec is kept in sync with the implementation (see 1.4).
+- **Endpoint naming:** every service names its endpoints the same way. The paths below are the part after `/api/v1`.
+  - Paths name resources with nouns, never verbs. The HTTP method is the verb: `GET /challenges`, not `/getChallenges`.
+  - A collection, meaning a resource that can exist many times and has an ID, has a plural name, also when one item is read from it: `/challenges` and `/challenges/{id}`, never `/challenge/{id}`.
+  - A singleton, meaning a resource that exists exactly once for its parent and has no ID, has a singular name: `/challenges/{id}/progress`, `/companies/{id}/impact`. It has no ID in the path, is returned as a single object, and usually has only `GET` and `PATCH`, because it exists together with its parent.
+  - Path segments are lowercase, with words joined by hyphens (kebab-case): `/invite-codes`, not `/inviteCodes` or `/invite_codes`. There is no trailing slash and no file extension.
+  - The ID of a resource is a path segment: `/challenges/{id}`, not `/challenges?id=...`.
+  - Filtering, sorting, and paging use query parameters, never path segments: `/challenges?companyId=...&status=active&limit=20`. Query parameter names are camelCase, the same as the JSON fields.
+  - Nesting is at most one level deep, and only for a resource that belongs to its parent in the same service: `/companies/{id}/invite-codes` in `company-membership`. A resource owned by another service is never nested under this service's paths, because a service does not serve another service's data. It is reached through the owning service, filtered by the parent's ID: the participations of a challenge are `GET /api/participation/v1/participations?challengeId=...`, not `/challenges/{id}/participations` in `challenge`.
+  - The current user is `me`: `/users/me/impact`.
+  - Methods: `GET` reads, `POST` on a collection creates (`201` with a `Location` header), `PATCH` changes some fields, `PUT` replaces the whole resource and is used only when that is really meant, and `DELETE` removes.
+  - An action that is more than editing fields, such as closing a challenge or revoking an invite code, is `POST /{collection}/{id}/{verb}`, with the verb in lowercase kebab-case: `POST /challenges/{id}/close`, `POST /invite-codes/{id}/revoke`. A change of state is always such an action, even if it only changes a status field. A plain edit of fields stays `PATCH /{collection}/{id}`.
+  - Utility endpoints that are not resources are named for what they do and are the only exceptions to these rules: `/ping`, `/challenges/snapshot`, and the health endpoints.
 - **Health:** three endpoints, one for each Kubernetes probe type.
   - `GET /health/started`: the service finished starting (configuration loaded, migrations applied, connections made, and for `participation` the challenge bootstrap complete). Until it succeeds, Kubernetes does not run the other two probes.
   - `GET /health/ready`: the service can handle requests now (its database and RabbitMQ are reachable). If it fails, the pod gets no traffic but is not restarted.
@@ -212,7 +224,7 @@ Local development is set up in a Kubernetes cluster created with [kind](https://
   - The HTTP status code carries the result (for example 200, 201 with a `Location` header, 204 with no body, 400, 404, 409, 422). The body never repeats it, so there is no `success` or `status` field.
   - A single resource is returned as the object itself, with no envelope, for example `{"id": "...", "title": "..."}`.
   - A list is always returned in the same wrapper, never as a bare top-level array: `{"items": [...], "nextCursor": "..."}`.
-  - A list that belongs to one resource and can grow (for example the participations of a challenge) is not embedded in that resource. It has its own list endpoint, such as `/challenges/{id}/participations`, so a single resource never needs paging.
+  - A list that belongs to one resource and can grow (for example the invite codes of a company) is not embedded in that resource. It has its own list endpoint, such as `/companies/{id}/invite-codes`, or, if another service owns the list, a filter on that service's collection (see "Endpoint naming" above), so a single resource never needs paging.
   - Field names are camelCase, the same as in the event payloads (see 1.7).
   - Every field is always present. A field with no value is `null`, never left out.
   - A monetary amount is an object with the amount in cents and the currency, for example `{"amount": 1500, "currency": "EUR"}` (see 1.8).

@@ -1,6 +1,6 @@
 # Stage 1.5: Clickable mockup
 
-<!-- sha256: b9938ec4118a06e5a4e85faa8e4b27ce064b7b368643e46791d147279963a617 -->
+<!-- sha256: 12204d4dc60354accd51366b77b3a642a9069a42189443b1aca7e4bb9f044aed -->
 
 Back to [plan.md](../../plan.md). Previous stage: [Stage 1](stage-1-demo.md). Next stage: [Stage 2](stage-2-database-and-calls.md).
 
@@ -53,7 +53,7 @@ The user stories live in one Google Doc: [Mi: User stories](https://docs.google.
 
 Each story has an ID (`US-01`, `US-02`, ...), a short name, and the story itself ("As a ..., I want ..., so that ...").
 
-To ask for a change, a collaborator adds a comment on the part of the document it concerns. The change is then made in the document, and the mockup follows it.
+To ask for a change, a collaborator adds a comment on the part of the document it concerns. The change is then made in the document, and the mockup follows it. An agent works through the open comments with the `resolve-user-story-comments` skill in `general`: it applies a comment that fits the other stories, the plan, and this stage's scope, and answers a comment that contradicts them without changing the document.
 
 ## Checklist
 

@@ -49,7 +49,7 @@ Issues in the other repositories are named with the repository name as a prefix,
 
 ## Document hashes
 
-Every Markdown document in this repository carries a content hash on line 3, so that people and agents can tell whether a document changed without reading it. **This is how the other repositories detect changes.** Each of them lists the files here that it depends on (`plan.md`, its API contract, its stage document), reads only line 3 of each, and re-reads a file only if the hash differs from the one it recorded (see `plan.md` section 1.14). Exceptions: this file (`CLAUDE.md`), which is never read by other repositories, and the files in `changelog/`, which are written once and not changed.
+Every Markdown document in this repository carries a content hash on line 3, so that people and agents can tell whether a document changed without reading it. **This is how the other repositories detect changes.** Each of them lists the files here that it depends on (`plan.md`, its API contract, its stage document), reads only line 3 of each, and re-reads a file only if the hash differs from the one it recorded (see `plan.md` section 1.14). Exceptions: this file (`CLAUDE.md`), which is never read by other repositories, the files in `changelog/`, which are written once and not changed, and the files in `.claude/`, which are agent skills that must start with a YAML header.
 
 Layout of a document:
 

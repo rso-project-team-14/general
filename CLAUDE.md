@@ -12,8 +12,9 @@ This is the `general` repository of the Mi project (team 14).
 - `api/`: the planned API contracts between the microservices (endpoints, request and response shapes, event payloads), written before implementation. These are contract documents, not OpenAPI specs.
 - `changelog/`: a historical record of every change to the files above, one file per entry, for people (see below).
 - `scripts/`: small tools for maintaining the documents, such as `scripts/doc-hash.sh` (see "Document hashes").
+- `.claude/skills/`: skills for agents working on the planning documents, such as `resolve-user-story-comments`, which applies or answers the comments in the user stories Google Doc of Stage 1.5.
 - `kind/`: the shared definition of the local Kubernetes cluster (`kind/cluster.yaml`), see `plan.md` section 1.5.
-- `charts/`: the Helm charts shared by the whole system: the umbrella chart and the resources no single service owns, such as the Gateway API `Gateway` and the Envoy Gateway configuration. Which files go here and which go into the service repositories is decided in `plan.md` section 1.10.
+- `charts/`: the Helm charts shared by the whole system: the umbrella chart and the resources no single service owns, such as the Gateway API `Gateway`, the Envoy Gateway configuration, and the in-cluster databases and RabbitMQ of the local cluster. Which files go here and which go into the service repositories is decided in `plan.md` section 1.10.
 - Overall project management: GitHub issues that concern the whole project (agreements, practices, estimates, design).
 
 ### What does not belong here
@@ -30,7 +31,7 @@ This is the `general` repository of the Mi project (team 14).
 | `challenge-service` | Challenge service |
 | `participation-service` | Participation service |
 | `impact-service` | Donation & Impact service |
-| `ui` | React + TypeScript frontend (repository to be created) |
+| `ui` | React + TypeScript frontend, and the clickable mockup |
 
 Issues in the other repositories are named with the repository name as a prefix, for example `[challenge-service] Create CLAUDE.md file`.
 
@@ -41,14 +42,14 @@ Issues in the other repositories are named with the repository name as a prefix,
 3. **Every change to `plan.md`, `docs/`, or `api/` needs a new file in `changelog/` in the same commit.**
 4. **Planned contracts live in `api/`.** Before implementation, change the contract here first, then log it. After implementation, the service's own OpenAPI spec is the truth, and this contract is not kept in sync automatically.
 5. **Keep it planning-level.** Describe what and why. Leave how to the service repositories.
-6. **Stage documents are separate files** in `docs/stages/` and are linked from `plan.md` section 2.3. Do not put stage detail into `plan.md`.
+6. **Stage documents are separate files** in `docs/stages/` and are linked from `plan.md` section 2.3. Do not put stage detail into `plan.md`. The other way round, stage documents only say how much of each service and of the UI is implemented in that stage. They do not define or repeat configuration (for example the `Makefile`, the structure of a service, or where the databases run). That belongs in `plan.md`, and a stage document links to it (see `plan.md` section 2.3).
 7. **Language:** documents are written in English.
 8. **Run `scripts/doc-hash.sh` after changing any document and before committing.** Never edit or calculate a hash by hand (see "Document hashes").
 9. **Documents state the current decision, not where it came from.** Do not cite sources (an issue, a comment, the project brief) in `plan.md`, `docs/`, or `api/`. Write the source in the changelog entry for that change. A pointer that says where an open item is being discussed (for example "still to be agreed in issue #5") is fine, because it is not a source.
 
 ## Document hashes
 
-Every Markdown document in this repository carries a content hash on line 3, so that people and agents can tell whether a document changed without reading it. **This is how the other repositories detect changes.** Each of them lists the files here that it depends on (`plan.md`, its API contract, its stage document), reads only line 3 of each, and re-reads a file only if the hash differs from the one it recorded (see `plan.md` section 1.14). Exceptions: this file (`CLAUDE.md`), which is never read by other repositories, and the files in `changelog/`, which are written once and not changed.
+Every Markdown document in this repository carries a content hash on line 3, so that people and agents can tell whether a document changed without reading it. **This is how the other repositories detect changes.** Each of them lists the files here that it depends on (`plan.md`, its API contract, its stage document), reads only line 3 of each, and re-reads a file only if the hash differs from the one it recorded (see `plan.md` section 1.14). Exceptions: this file (`CLAUDE.md`), which is never read by other repositories, the files in `changelog/`, which are written once and not changed, and the files in `.claude/`, which are agent skills that must start with a YAML header.
 
 Layout of a document:
 

@@ -17,7 +17,7 @@ The user stories for the Stage 1.5 mockup live in one Google Doc, and it is the 
 
 Read these before judging any comment, so that you know what "contradictory" means here:
 
-- `docs/stages/stage-1-5-mockup.md`: the scope of the mockup (for example: no backend, no real authentication, nothing saved, company screens show aggregated results only).
+- `docs/stages/stage-1-5-mockup.md`: the scope of the mockup (for example: no backend, no real authentication, nothing saved).
 - `plan.md`, sections 1.1 (product summary) and 1.9 (security and privacy), and section 1.12 (open decisions).
 - The stories themselves: their IDs, roles, and what each one already promises.
 
@@ -43,7 +43,7 @@ Put every open comment into exactly one category:
 
 How to recognise a contradiction, with examples from these stories:
 
-- **Against the plan or the stage scope.** "Show the company which employees completed the survey" breaks the rule that company views show aggregated results only. "Let users reset their password by email" needs real authentication, which the mockup leaves out.
+- **Against the plan or the stage scope.** "Show the company the IDs of the employees" breaks the privacy rule for company views in `plan.md` 1.9. "Let users reset their password by email" needs real authentication, which the mockup leaves out.
 - **Against another story.** Making invite codes never expire, while another story relies on expired codes being refused.
 - **Against another open comment.** Two comments asking for opposite things on the same story. Ask about them together, as one decision.
 - **Against an open decision.** A comment that would settle something listed in `plan.md` 1.12 (for example by fixing the currency).
@@ -67,7 +67,7 @@ With more than four applicable comments, ask the first question as "Apply all N 
 **Contradictory.** One question per comment (or per group of comments that ask for the same thing), saying what it contradicts, with the section:
 - "Change the plan": `plan.md` (or the stage document) is changed so the comment fits, and then the story is changed. Name the rule that would change.
 - "Keep the plan": the story stays as it is, and the comment gets a reply that explains why.
-- When there is a middle way that fits the plan (for example showing the number of completions instead of names), offer it as a third option.
+- When there is a middle way that fits the plan (for example showing names only of employees who agree), offer it as a third option.
 
 **Unclear.** One question per comment, with two or three concrete readings as options, each with the story text it would lead to. The user picks one, or types a different answer in "Other". If no reading is good enough to offer, ask the plain question and let the user type the answer.
 
@@ -95,7 +95,7 @@ If the batch is rejected because the revision changed, read again, re-check the 
 Write one reply per open comment, matching what the user decided:
 
 - **Changed:** what changed, in one line, for example "Done: US-06 now uses an invite link (US-02 too)." Resolve the thread.
-- **Kept the plan:** what the comment contradicts and why the story stays, for example "Kept as is: plan.md 1.9 says company views show aggregated results only, never employee names." Leave the thread open, so the commenter can answer.
+- **Kept the plan:** what the comment contradicts and why the story stays, for example "Kept as is: plan.md 1.9 says company views never show employee IDs." Leave the thread open, so the commenter can answer.
 - **Plan changed:** what changed in the plan and the story, and that the plan change is waiting for review. Resolve the thread once the plan change is merged; until then leave it open.
 - **Not applied:** a short reason, if the user gave one. Leave it open.
 - **Nothing asked:** the one-line reply from the summary. Resolve it only if it is plainly a test or a "+1".

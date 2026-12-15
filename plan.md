@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 720f4964b1e50cf479d410b216d6c94d0e3c0cc1a3b2eef43de74ed9c9742119 -->
+<!-- sha256: fe8ffc3f438c4956e5d1b739a216d291870a9bec60b3548370efea3cda189ede -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -67,6 +67,7 @@ Layout of `general`:
 ```
 general/
 ├── CLAUDE.md                       # rules for working in this repo
+├── .claude/skills/                 # skills for agents working on the planning documents
 ├── changelog/                      # one file per change, a historical record for people
 ├── scripts/
 │   └── doc-hash.sh                 # recalculates and checks the content hash on line 3 of every document

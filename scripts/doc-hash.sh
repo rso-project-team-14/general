@@ -13,8 +13,9 @@
 # byte for byte. Lines 1 to 3 are not hashed.
 #
 # Documents covered: every *.md file in the repository except CLAUDE.md
-# (never read by other repositories) and those in changelog/ (changelog
-# entries are written once and not changed).
+# (never read by other repositories), those in changelog/ (changelog
+# entries are written once and not changed), and those in .claude/ (agent
+# skills, whose files must start with a YAML header and are not documents).
 #
 # Usage:
 #   scripts/doc-hash.sh            recalculate and write the hashes (same as "update")
@@ -43,6 +44,7 @@ list_docs() {
     -not -path './.git/*' \
     -not -path './changelog/*' \
     -not -path './CLAUDE.md' \
+    -not -path './.claude/*' \
     | sed 's|^\./||' | LC_ALL=C sort
 }
 

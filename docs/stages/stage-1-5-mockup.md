@@ -1,6 +1,6 @@
 # Stage 1.5: Clickable mockup
 
-<!-- sha256: 0a6b3c53662287d275c75effe9b34de9ea91bc9b5d269dea0b8aa2ad5ac806b0 -->
+<!-- sha256: b9938ec4118a06e5a4e85faa8e4b27ce064b7b368643e46791d147279963a617 -->
 
 Back to [plan.md](../../plan.md). Previous stage: [Stage 1](stage-1-demo.md). Next stage: [Stage 2](stage-2-database-and-calls.md).
 
@@ -8,11 +8,11 @@ Back to [plan.md](../../plan.md). Previous stage: [Stage 1](stage-1-demo.md). Ne
 
 Build a clickable mockup of the whole application, so it can be shown to customers before the real functionality is implemented. The mockup shows every screen and the way between them, filled with made-up data. Customer feedback is cheap to apply to the mockup, so the screens and the flow can change several times before any business logic is built.
 
-The mockup is not the frontend. It shares no code with the React application in `ui`, and nothing in it is reused later. It does not depend on Stage 1 and changes nothing in the services.
+The mockup has a second purpose: once the customers agree on it, it is the reference from which an agent recreates the same UI in the React application in `ui`. The mockup itself is not the frontend. Its code is not copied into the React application, but it is written so that an agent can understand the screens, the components, and the flow and rebuild them in React (see "Easy to rebuild in React" below). It does not depend on Stage 1 and changes nothing in the services.
 
 ## Who does what
 
-- **Agents** build the mockup from the user stories (see "User stories" below), and apply the changes that come out of customer feedback.
+- **Agents** build the mockup from the user stories (see "User stories" below), and apply the changes that come out of customer feedback. To see how the mockup looks, an agent opens the file in a headless browser, clicks through it, and takes a screenshot of each screen.
 - **The team** agrees on the user stories, asks for changes to them with comments in the user stories document, shows the mockup to customers, and turns their feedback into changed user stories.
 
 ## Scope
@@ -24,10 +24,15 @@ The mockup is not the frontend. It shares no code with the React application in 
 - **Hardcoded sample data.** Every field shows a believable made-up value: names such as John Doe and Jane Smith, companies such as Acme d.o.o., organizations such as Green Future, Lorem ipsum for longer text, and amounts in EUR. The same thing has the same values on every screen: a challenge has one name, one goal, and one progress everywhere it appears.
 - **Easy to change.** The file is organized so that the changes asked for after a customer review take little work:
   - All sample data is in one data object at the top of the script. Screens read their values from it, and no value is typed into the HTML twice. Changing a name or a number means changing it in one place.
-  - Each screen is one clearly marked block, named after the user story it belongs to (for example `US-03`), in the same order as the user stories. Adding, removing, or reordering a screen touches only its own block and the navigation.
+  - Each screen is one clearly marked block that names the user story it belongs to (for example `US-03`), in the same order as the user stories. Adding, removing, or reordering a screen touches only its own block and the route table.
   - Shared parts (the header, the navigation, cards, buttons, lists) are defined once and reused by every screen.
   - Colours, fonts, and spacing are CSS variables in one place, so the look can be changed without touching the screens.
   - Comment headers divide the file into sections (styles, data, shared parts, screens, navigation), so a reader finds a part without reading the whole file.
+- **Easy to rebuild in React.** The file is plain JavaScript, but written in the shape of the React application it will become, so that an agent can translate it almost one to one:
+  - Every shared part and every screen is a JavaScript function that takes its data as arguments (the future props) and returns its markup. It is named as the React component will be, in PascalCase, for example `ChallengeCard(challenge)` or `ChallengesScreen(data)`.
+  - The sample data has the shape of the future API responses, following the response conventions in `plan.md` section 1.6, so it can become the mock data of the React application.
+  - One route table maps each URL hash to its screen function, so the navigation can become the routes of the React application.
+  - A comment at the top of the file describes the flow: every screen, the user story it belongs to, and which action leads to which screen. An agent reads the flow there instead of working it out from the click handlers.
 - **Follows the product rules.** Screens for a company show aggregated results only (counts and sums), never the names of individual employees. The text of the UI is in English.
 - **Works on a phone and on a computer.** The layout adapts to a narrow screen, as the real frontend will.
 
@@ -39,6 +44,8 @@ The mockup is not the frontend. It shares no code with the React application in 
 - Automated tests.
 - Deployment. The file is shared as a file.
 - Final visual design. The mockup has a clean, neutral look, and its colours and fonts are placeholders.
+- A design tool such as Figma. The mockup file is the only description of the screens.
+- Building the React UI. It is recreated from the mockup in a later stage.
 
 ## User stories
 
@@ -57,6 +64,8 @@ To ask for a change, a collaborator adds a comment on the part of the document i
 - [ ] Each screen has its own URL hash, and the back button works
 - [ ] All sample data is in one data object, and the same thing shows the same values on every screen
 - [ ] Each screen is a separate block named after its user story, shared parts are defined once, and colours and fonts are CSS variables
+- [ ] Every shared part and screen is a function named like its future React component, the sample data follows the response conventions of `plan.md` 1.6, one route table maps the URL hashes to the screens, and the comment at the top describes the flow
+- [ ] An agent has clicked through every screen in a headless browser and taken a screenshot of each
 - [ ] Company screens show no employee names
 - [ ] The layout works on a phone-sized screen and on a computer
 - [ ] The mockup was shown to customers, and their feedback is recorded as changes to the user stories

@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 014aa8371791dedd5b74fe551d2d9083d1a27f0bdc888fcd8da81fc2f696e75d -->
+<!-- sha256: 720f4964b1e50cf479d410b216d6c94d0e3c0cc1a3b2eef43de74ed9c9742119 -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -10,7 +10,7 @@ This plan is a living document. Infrastructure is shared by every microservice. 
 
 ### 1.1 Product summary
 
-Mi is a cloud-native prototype that connects companies, their employees, and charity organizations. A company creates a charity challenge (for example, a short survey) with a goal and a budget. Employees complete challenges in the web UI. Successful completions advance the shared progress and can trigger a donation to a selected organization. Users see their own challenges and impact. Companies see aggregated results only, never the names of individual employees.
+Mi is a cloud-native prototype that connects companies, their employees, and charity organizations. A company creates a charity challenge (for example, a short survey) with a goal and a budget. Employees complete challenges in the web UI. Successful completions advance the shared progress and can trigger a donation to a selected organization. Users see their own challenges and impact. Companies see aggregated results, and the name of an individual employee only if that employee agreed to share it with the company, for example to receive a prize.
 
 ### 1.2 Technology stack
 
@@ -279,7 +279,7 @@ Payloads are versioned through the `version` field. A breaking change means a ne
 ### 1.9 Security and privacy
 
 - Authentication and authorization model: **open decision**.
-- Aggregated company views must never expose individual employee names or IDs. The Donation & Impact service enforces this in its read API. Company views contain counts and sums only.
+- Company views show counts and sums. They show the name of an individual employee only if that employee agreed to share it with their company, for example to receive a prize, and they never show employee IDs. An employee can withdraw the consent at any time, and their name is then no longer shown. The Donation & Impact service enforces this in its read API. Which service records the consent is decided when the business logic is planned.
 - Invite codes are random, single-company, expire, and have a use limit.
 - Secrets (database passwords, RabbitMQ credentials) live in Kubernetes Secrets, not in Helm values or the repo.
 - The frontend and backend only talk over HTTPS in AKS. TLS terminates at the gateway.

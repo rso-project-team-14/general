@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: fe8ffc3f438c4956e5d1b739a216d291870a9bec60b3548370efea3cda189ede -->
+<!-- sha256: e7d3bfeb483a5cbdcc7f2a4640848fa818fbb3d3efeb5f1417a6567e6ece6ff5 -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -318,7 +318,7 @@ Container registry: **open decision**. Default assumption: Azure Container Regis
 
 These need an answer from the team or the course staff.
 
-1. **Authentication:** Options are (a) a simple login in the Company & Membership service with JWT issued by that service, (b) an external identity provider such as Microsoft Entra ID. Not needed for Stage 1.
+1. **Authentication:** Options are (a) a simple login in the Company & Membership service with JWT issued by that service, (b) an external identity provider such as Microsoft Entra ID, (c) sign-in with Google, or a combination, such as Google next to the app's own login. The clickable mockup (Stage 1.5) shows sign-in with Google and with an app login, to collect customer feedback before this is decided. Not needed for Stage 1.
 2. **Managed products for the databases:** PostgreSQL and MongoDB are already decided as managed services in `staging` and `production`, and run inside the cluster locally (see 1.5 and 1.10). Which managed products to use is still to be chosen.
 3. **Infrastructure as code:** plain Azure CLI scripts, or Terraform / Bicep for the AKS cluster.
 4. **Charity organizations:** seeded data only, or an admin endpoint to add them. Not needed for Stage 1.

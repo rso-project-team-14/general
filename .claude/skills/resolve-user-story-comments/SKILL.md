@@ -57,6 +57,7 @@ When in doubt between Apply and Contradictory or Unclear, choose not to apply. A
 Make all the Apply edits in one `update_doc` batch, guarded with `writeControl.requiredRevisionId` from your read, with the requests ordered from the highest index to the lowest so earlier inserts don't shift later ones.
 
 - **Change only the words that need to change.** Replace a phrase, not the whole paragraph. A comment is anchored to its text: replacing all of the commented text deletes the comment thread, which removes the record of the request.
+- **Keep terms consistent across stories.** When a comment renames something (a role, "invite code" to "invite link"), change it everywhere it means the same thing: the heading, every story that uses it, and the intro. A story that says "code" next to one that says "link" would look like two different features. Mention the other places in the reply.
 - **Keep the format.** The `US-NN Name.` label stays bold and the sentence stays normal weight. After an insert, check that new text didn't pick up the bold of the label.
 - **IDs never change.** The mockup names its screens after story IDs, so renumbering would silently break that link. A new story takes the number after the highest ID in the document and goes at the end of its role's section. A removed story leaves a gap, and its number is not given to another story.
 - **A new role** gets its own Heading 1, placed after the existing roles.

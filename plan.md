@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: d01c7b4d8e5a03a5379870e8e4bbb06eae8e8827748a29a67c5bca9b5a8f179a -->
+<!-- sha256: 16581a629e149feed5404fa34dddbb33ac16ffc5eff6facff1a9d731b6519d5e -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -280,10 +280,11 @@ Payloads are versioned through the `version` field. A breaking change means a ne
 ### 1.9 Security and privacy
 
 - Authentication and authorization model: **open decision**.
-- **Employee data.** The data about an employee is handled in three ways:
-  - **Membership data** is the employee's name, work email, group, and whether they are active or removed. The corporate admin sees it in a member list and uses it to manage the company's members: inviting, removing, and putting people into groups. The legal basis is the company's legitimate interest in running its own program, not consent. Employees are told about it in a privacy notice when they join.
+- **Employee data.** The data about an employee is handled by these rules:
+  - **Membership data** is the employee's name, work email, and group. The corporate admin sees it in a member list and uses it to manage the company's members: inviting, removing, and putting people into groups. The legal basis is the company's legitimate interest in running its own program, not consent. Employees are told about it in a privacy notice when they join.
   - **Participation data** is what an employee completed, contributed, and answered. It is anonymous by default: the corporate admin and other employees see counts and sums only. An employee can choose to show their own results to the corporate admin, to other employees, or to both. They choose first in a setup step when they sign in for the first time, and can change it in their settings at any time. The choice is voluntary: not showing results has no consequence, and participation data is never used to evaluate employees, for example for performance, bonuses, or promotion.
   - **Minimum group size.** A count, sum, leaderboard, or list of feedback or answers about a set of employees (a group, a challenge, or a filtered view) is shown only if the set has at least 5 employees, so that no one can be identified from small numbers.
+  - **Removed employees.** When an employee is removed from a company, their personal data is anonymized: their name, work email, and group are deleted, and their completions, answers, and contributions are no longer linked to them. These stay in the company's counts, sums, and donations, so the totals do not change.
   - Employee IDs are never shown. The Donation & Impact service enforces these rules in its read API. Which service records an employee's choice is decided when the business logic is planned.
 - Invite codes are random, single-company, expire, and have a use limit.
 - Secrets (database passwords, RabbitMQ credentials) live in Kubernetes Secrets, not in Helm values or the repo.

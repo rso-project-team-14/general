@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: 4eda867f44c0afb3578d9e9d843d6177f08e60b0adfb5a8c5beddde4f1c69443 -->
+<!-- sha256: 55932642834a8f1c2df5bf57125216944ccf41e9401c160df871ec25f78a1808 -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -11,15 +11,6 @@ This plan is a living document. Infrastructure is shared by every microservice. 
 ### 1.1 Product summary
 
 Mi is a cloud-native prototype that connects companies, their employees, and charity organizations. A company creates a charity challenge (for example, a short survey) with a goal and a budget. Employees complete challenges in the web UI. Successful completions advance the shared progress and can trigger a donation to a selected organization. Users see their own challenges and impact. Companies see who their members are and the aggregated results. What an individual employee did stays anonymous unless that employee chooses to show it to the company or to other employees (see 1.9).
-
-Product rules that every service follows:
-
-- **Two kinds of donation.** A goal challenge donates a fixed amount if it reaches its goal, a number of completions, by its end, and nothing otherwise. A per-completion challenge donates a fixed amount for each completion, up to its budget. In both kinds, the money is paid out in one batch when the challenge ends.
-- **Points.** Each completion gives the points the challenge sets. Points rank the leaderboards.
-- **Repeated completions.** A challenge can allow one employee to complete it more than once, for example cycling to work every morning. Each completion counts.
-- **Departments.** A company can sort its employees into departments. They are permanent and are used only to show leaderboards and impact per department. A challenge is never given to one department only.
-- **Groups.** A group challenge is completed in groups that exist for that challenge only. The corporate admin forms them when creating the challenge, at random or by hand. A group completes the challenge only when all of its members have completed it, and the points are then split equally among them.
-- **The corporate admin** manages the company and does not take part in challenges.
 
 ### 1.2 Technology stack
 
@@ -40,7 +31,7 @@ Product rules that every service follows:
 | Service | Short name | Owns database | Responsibility |
 |---|---|---|---|
 | Company & Membership | `company-membership` | `company_db` | Companies, memberships, invite codes, user roles within a company |
-| Challenge | `challenge` | `challenge_db` (MongoDB) | Challenge templates and challenges, questions, business rules (kind of donation, validity, goal, budget, amount per success, points, how often one employee may complete it), groups of a group challenge, progress, donation trigger decision. |
+| Challenge | `challenge` | `challenge_db` (MongoDB) | Challenge templates and challenges, questions, business rules (validity, goal, budget, amount per success), group progress, donation trigger decision. |
 | Participation | `participation` | `participation_db` | Starting and completing challenges, survey answers, **validation of submissions**, limits on repeated completions |
 | Donation & Impact | `donation-impact` | `impact_db` | Charity organizations, donation ledger, personal and aggregated impact |
 
@@ -290,9 +281,8 @@ Payloads are versioned through the `version` field. A breaking change means a ne
 
 - Authentication and authorization model: **open decision**.
 - **Employee data.** The data about an employee is handled by these rules:
-  - **Membership data** is the employee's name, work email, and department. The corporate admin sees it in a member list and uses it to manage the company's members: inviting, removing, and putting people into departments. The legal basis is the company's legitimate interest in running its own program, not consent. Employees are told about it in a privacy notice when they join.
-  - **Participation data** is what an employee completed, contributed, and answered. It is anonymous by default: the corporate admin and other employees see counts and sums only. An employee can choose to show their own results to the corporate admin, to other employees, or to both. They choose first in a setup step when they sign in for the first time, and can change it in their settings at any time. The choice is voluntary: not showing results has no consequence, and participation data is never used to evaluate employees, for example for performance, bonuses, or promotion.
-  - **Groups of a group challenge.** The members of one group see each other's names and whether each of them has completed the challenge, because the group completes it only when all of them have. Nobody outside the group sees this.
+  - **Membership data** is the employee's name, work email, and department. The corporate admin uses it to manage the company's members. The legal basis is the company's legitimate interest in running its own program, not consent. Employees are told about it in a privacy notice when they join.
+  - **Participation data** is what an employee completed, contributed, and answered. It is anonymous by default: the corporate admin and other employees see counts and sums only. An employee can choose to show their own results to the corporate admin, to other employees, or to both. They can change the choice at any time. The choice is voluntary: not showing results has no consequence, and participation data is never used to evaluate employees, for example for performance, bonuses, or promotion.
   - **Minimum set size.** A count, sum, leaderboard, or list of feedback or answers about a set of employees (a department, a challenge, or a filtered view) is shown only if the set has at least 5 employees, so that no one can be identified from small numbers. The set counts every employee it covers, such as all members of a department or all employees a challenge is for, not only those who took part.
   - **Removed employees.** When an employee is removed from a company, their personal data is anonymized: their name, work email, and department are deleted, and their completions, answers, and contributions are no longer linked to them. These stay in the company's counts, sums, and donations, so the totals do not change.
   - Employee IDs are never shown. The Donation & Impact service enforces these rules in its read API. Which service records an employee's choice is decided when the business logic is planned.
@@ -333,7 +323,7 @@ Container registry: **open decision**. Default assumption: Azure Container Regis
 
 These need an answer from the team or the course staff.
 
-1. **Authentication:** Options are (a) a simple login in the Company & Membership service with JWT issued by that service, (b) an external identity provider such as Microsoft Entra ID, (c) sign-in with Google, or a combination, such as Google next to the app's own login. The clickable mockup (Stage 1.5) shows sign-in with Google and with an app login, to collect customer feedback before this is decided. Not needed for Stage 1.
+1. **Authentication:** Options are (a) a simple login in the Company & Membership service with JWT issued by that service, (b) an external identity provider such as Microsoft Entra ID, (c) sign-in with Google, or a combination, such as Google next to the app's own login. Not needed for Stage 1.
 2. **Managed products for the databases:** PostgreSQL and MongoDB are already decided as managed services in `staging` and `production`, and run inside the cluster locally (see 1.5 and 1.10). Which managed products to use is still to be chosen.
 3. **Infrastructure as code:** plain Azure CLI scripts, or Terraform / Bicep for the AKS cluster.
 4. **Charity organizations:** seeded data only, or an admin endpoint to add them. Not needed for Stage 1.

@@ -1,6 +1,6 @@
 # Stage 1.5: Clickable mockup
 
-<!-- sha256: 1aeb207c609398845f75a37570c568d1cdb54496bac8229580b13eb183b59500 -->
+<!-- sha256: bd3f44958b14e4d33625d3c3b3bf2d14c58b73652c9091429683e4de5548fd8d -->
 
 Back to [plan.md](../../plan.md). Previous stage: [Stage 1](stage-1-demo.md). Next stage: [Stage 2](stage-2-database-and-calls.md).
 
@@ -33,7 +33,7 @@ The mockup has a second purpose: once the customers agree on it, it is the refer
   - The sample data has the shape of the future API responses, following the response conventions in `plan.md` section 1.6, so it can become the mock data of the React application.
   - One route table maps each URL hash to its screen function, so the navigation can become the routes of the React application.
   - A comment at the top of the file describes the flow: every screen, the user story it belongs to, and which action leads to which screen. An agent reads the flow there instead of working it out from the click handlers.
-- **Follows the product rules.** Screens for a company show aggregated results (counts and sums), and the names only of employees who agreed to share them (see `plan.md` 1.1 and 1.9). The text of the UI is in English.
+- **Follows the product rules.** Screens follow the rules for employee data in `plan.md` 1.9. The text of the UI is in English.
 - **Works on a phone and on a computer.** The layout adapts to a narrow screen, as the real frontend will.
 
 ### Out of scope
@@ -66,6 +66,6 @@ To ask for a change, a collaborator adds a comment on the part of the document i
 - [ ] Each screen is a separate block named after its user story, shared parts are defined once, and colours and fonts are CSS variables
 - [ ] Every shared part and screen is a function named like its future React component, the sample data follows the response conventions of `plan.md` 1.6, one route table maps the URL hashes to the screens, and the comment at the top describes the flow
 - [ ] An agent has clicked through every screen in a headless browser and taken a screenshot of each
-- [ ] Company screens show employee names only for employees who agreed to share them
+- [ ] The screens follow the rules for employee data in `plan.md` 1.9
 - [ ] The layout works on a phone-sized screen and on a computer
 - [ ] The mockup was shown to customers, and their feedback is recorded as changes to the user stories

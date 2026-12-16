@@ -67,7 +67,7 @@ With more than four applicable comments, ask the first question as "Apply all N 
 **Contradictory.** One question per comment (or per group of comments that ask for the same thing), saying what it contradicts, with the section:
 - "Change the plan": `plan.md` (or the stage document) is changed so the comment fits, and then the story is changed. Name the rule that would change.
 - "Keep the plan": the story stays as it is, and the comment gets a reply that explains why.
-- When there is a middle way that fits the plan (for example showing names only of employees who agree), offer it as a third option.
+- When there is a middle way that fits the plan (for example showing results only of employees who chose to show them), offer it as a third option.
 
 **Unclear.** One question per comment, with two or three concrete readings as options, each with the story text it would lead to. The user picks one, or types a different answer in "Other". If no reading is good enough to offer, ask the plain question and let the user type the answer.
 

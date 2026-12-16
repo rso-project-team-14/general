@@ -1,6 +1,6 @@
 # Stage 1.5: Clickable mockup
 
-<!-- sha256: 931151c41e1df7fdd881b86461634630019a222d14a6a4b0e18b79dfe7f56537 -->
+<!-- sha256: f68d9077898cb22a592eee4466bed7e69b2a5754d71d016318b9657e7141ebc5 -->
 
 Back to [plan.md](../../plan.md). Previous stage: [Stage 1](stage-1-demo.md). Next stage: [Stage 2](stage-2-database-and-calls.md).
 
@@ -23,10 +23,10 @@ The mockup has a second purpose: once the customers agree on it, it is the refer
 - **Clickable.** Every button, link, and menu item leads somewhere. Moving between screens does not reload the page. Each screen has its own address in the URL hash (for example `#/challenges`), so the browser's back button works and a link to one screen can be shared. Forms accept input and show a believable result (for example a confirmation), but nothing is saved: reloading the page returns to the starting state.
 - **Hardcoded sample data.** Every field shows a believable made-up value: names such as John Doe and Jane Smith, companies such as Acme d.o.o., organizations such as Green Future, Lorem ipsum for longer text, and amounts in EUR. The same thing has the same values on every screen: a challenge has one name, one goal, and one progress everywhere it appears.
 - **Preview controls.** A small bar at the top of every screen, clearly set apart from the app itself, lets the person showing the mockup switch between scenarios, so customers can see the app from different sides:
-  - **Role** (a dropdown): employee, employee in a group, or corporate admin. Switching shows that role's screens and navigation. "Employee in a group" shows what depends on groups, such as the group leaderboard and challenges given to one group only.
-  - **Company** (a dropdown): small company (about 20 employees) or larger company (about 300 employees), each without groups or with groups such as departments, so four choices in total. When the chosen company has no groups, "employee in a group" cannot be chosen as the role.
-  - Every scenario has its own hardcoded data, so changing the company changes the names, numbers, groups, and leaderboards on every screen. The data still follows the rules for employee data in `plan.md` 1.9: for example, a group with fewer than 5 employees shows no statistics.
-  - The chosen role and company are part of the URL (for example `#/challenges?role=admin&company=small-groups`), so a link opens the same screen in the same scenario, and reloading keeps them.
+  - **Role** (a dropdown): employee, employee in a department, or corporate admin. Switching shows that role's screens and navigation. "Employee in a department" shows what depends on departments, such as the department leaderboard and the impact of the department. Group challenges, with the groups formed for them, appear in every scenario.
+  - **Company** (a dropdown): small company (about 20 employees) or larger company (about 300 employees), each without departments or with departments, so four choices in total. When the chosen company has no departments, "employee in a department" cannot be chosen as the role.
+  - Every scenario has its own hardcoded data, so changing the company changes the names, numbers, departments, groups, and leaderboards on every screen. The data still follows the rules for employee data in `plan.md` 1.9: for example, a department with fewer than 5 employees shows no statistics.
+  - The chosen role and company are part of the URL (for example `#/challenges?role=admin&company=small-departments`), so a link opens the same screen in the same scenario, and reloading keeps them.
 - **Easy to change.** The file is organized so that the changes asked for after a customer review take little work:
   - All sample data is in one data object at the top of the script, with one data set for each company scenario. Screens read their values from the data set of the chosen scenario, and no value is typed into the HTML twice. Changing a name or a number means changing it in one place.
   - Each screen is one clearly marked block that names the user story it belongs to (for example `US-03`), in the same order as the user stories. Adding, removing, or reordering a screen touches only its own block and the route table.
@@ -68,7 +68,7 @@ To ask for a change, a collaborator adds a comment on the part of the document i
 - [ ] The browser's developer tools show no network request and no error while all screens are clicked through
 - [ ] Every user story has its screens, and every button, link, and menu item leads somewhere
 - [ ] Each screen has its own URL hash, and the back button works
-- [ ] The preview controls switch between the three roles and the four company scenarios, "employee in a group" is offered only for a company with groups, and the URL keeps the chosen role and company
+- [ ] The preview controls switch between the three roles and the four company scenarios, "employee in a department" is offered only for a company with departments, and the URL keeps the chosen role and company
 - [ ] All sample data is in one data object with one data set per company scenario, and within a scenario the same thing shows the same values on every screen
 - [ ] Each screen is a separate block named after its user story, shared parts are defined once, and colours and fonts are CSS variables
 - [ ] Every shared part and screen is a function named like its future React component, the sample data follows the response conventions of `plan.md` 1.6, one route table maps the URL hashes to the screens, and the comment at the top describes the flow

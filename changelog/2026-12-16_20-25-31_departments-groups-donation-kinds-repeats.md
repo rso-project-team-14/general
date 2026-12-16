@@ -1,0 +1,12 @@
+# Departments, per-challenge groups, two kinds of donation, and repeated completions
+
+Date: 2026-12-16_20-25-31
+
+The product rules that the user stories of the Stage 1.5 mockup depend on are now written down, and permanent groups are renamed to departments.
+
+- `plan.md` 1.1: a new list of product rules. There are two kinds of donation: a goal challenge donates a fixed amount only if it reaches its goal (a number of completions) by its end, and a per-completion challenge donates a fixed amount per completion, up to its budget. Both pay out in one batch when the challenge ends. Completions give points, which rank the leaderboards. A challenge can allow one employee to complete it more than once. Departments are permanent, used only for leaderboards and impact, and a challenge is never given to one department. A group challenge is completed in groups that exist for that challenge only, formed by the corporate admin at random or by hand. A group completes the challenge only when all of its members have, and they share the points equally. The corporate admin does not take part in challenges.
+- `plan.md` 1.3: the Challenge service's business rules list the kind of donation, points, how often one employee may complete a challenge, and the groups of a group challenge. The Participation service has limits on repeated completions instead of repeat-prevention.
+- `plan.md` 1.9: "group" in membership data and in the rule for removed employees is now "department". A new rule says the members of a group of a group challenge see each other's names and completion. "Minimum group size" is now "Minimum set size", and it says that the set counts every employee it covers (for example everyone a challenge is for), not only those who took part.
+- `docs/stages/stage-1-5-mockup.md`: the preview controls use "employee in a department" and companies with or without departments. Group challenges appear in every scenario.
+
+Source: decided in conversation with the user while reviewing the user stories for the mockup. The user chose the two kinds of donation with a batch payout, a goal counted in completions, per-challenge groups formed by the admin where all members must complete, departments for leaderboards and impact only, leaderboards ranked by total points, a minimum set counted over eligible employees, repeated completions (for example cycling to work every morning), photo proof that counts immediately, and a corporate admin who only has admin screens.

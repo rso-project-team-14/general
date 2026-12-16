@@ -1,6 +1,6 @@
 # Mi: Project Plan
 
-<!-- sha256: e7d3bfeb483a5cbdcc7f2a4640848fa818fbb3d3efeb5f1417a6567e6ece6ff5 -->
+<!-- sha256: d01c7b4d8e5a03a5379870e8e4bbb06eae8e8827748a29a67c5bca9b5a8f179a -->
 
 This plan is a living document. Infrastructure is shared by every microservice. Service internals and delivery stages are at the end.
 
@@ -10,7 +10,7 @@ This plan is a living document. Infrastructure is shared by every microservice. 
 
 ### 1.1 Product summary
 
-Mi is a cloud-native prototype that connects companies, their employees, and charity organizations. A company creates a charity challenge (for example, a short survey) with a goal and a budget. Employees complete challenges in the web UI. Successful completions advance the shared progress and can trigger a donation to a selected organization. Users see their own challenges and impact. Companies see aggregated results, and the name of an individual employee only if that employee agreed to share it with the company, for example to receive a prize.
+Mi is a cloud-native prototype that connects companies, their employees, and charity organizations. A company creates a charity challenge (for example, a short survey) with a goal and a budget. Employees complete challenges in the web UI. Successful completions advance the shared progress and can trigger a donation to a selected organization. Users see their own challenges and impact. Companies see who their members are and the aggregated results. What an individual employee did stays anonymous unless that employee chooses to show it to the company or to other employees (see 1.9).
 
 ### 1.2 Technology stack
 
@@ -280,7 +280,11 @@ Payloads are versioned through the `version` field. A breaking change means a ne
 ### 1.9 Security and privacy
 
 - Authentication and authorization model: **open decision**.
-- Company views show counts and sums. They show the name of an individual employee only if that employee agreed to share it with their company, for example to receive a prize, and they never show employee IDs. An employee can withdraw the consent at any time, and their name is then no longer shown. The Donation & Impact service enforces this in its read API. Which service records the consent is decided when the business logic is planned.
+- **Employee data.** The data about an employee is handled in three ways:
+  - **Membership data** is the employee's name, work email, group, and whether they are active or removed. The corporate admin sees it in a member list and uses it to manage the company's members: inviting, removing, and putting people into groups. The legal basis is the company's legitimate interest in running its own program, not consent. Employees are told about it in a privacy notice when they join.
+  - **Participation data** is what an employee completed, contributed, and answered. It is anonymous by default: the corporate admin and other employees see counts and sums only. An employee can choose to show their own results to the corporate admin, to other employees, or to both. They choose first in a setup step when they sign in for the first time, and can change it in their settings at any time. The choice is voluntary: not showing results has no consequence, and participation data is never used to evaluate employees, for example for performance, bonuses, or promotion.
+  - **Minimum group size.** A count, sum, leaderboard, or list of feedback or answers about a set of employees (a group, a challenge, or a filtered view) is shown only if the set has at least 5 employees, so that no one can be identified from small numbers.
+  - Employee IDs are never shown. The Donation & Impact service enforces these rules in its read API. Which service records an employee's choice is decided when the business logic is planned.
 - Invite codes are random, single-company, expire, and have a use limit.
 - Secrets (database passwords, RabbitMQ credentials) live in Kubernetes Secrets, not in Helm values or the repo.
 - The frontend and backend only talk over HTTPS in AKS. TLS terminates at the gateway.

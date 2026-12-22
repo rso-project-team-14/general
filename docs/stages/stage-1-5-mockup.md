@@ -1,6 +1,6 @@
 # Stage 1.5: Clickable mockup
 
-<!-- sha256: 931151c41e1df7fdd881b86461634630019a222d14a6a4b0e18b79dfe7f56537 -->
+<!-- sha256: f3d4eb2b607b9f72f757e05bab7d6ca80e6c8d206bada03e778f62e9e643d61b -->
 
 Back to [plan.md](../../plan.md). Previous stage: [Stage 1](stage-1-demo.md). Next stage: [Stage 2](stage-2-database-and-calls.md).
 
@@ -12,7 +12,7 @@ The mockup has a second purpose: once the customers agree on it, it is the refer
 
 ## Who does what
 
-- **Agents** build the mockup from the user stories (see "User stories" below), and apply the changes that come out of customer feedback. To see how the mockup looks, an agent opens the file in a headless browser, clicks through it, and takes a screenshot of each screen.
+- **Agents** build the mockup from the user stories (see "User stories" below), and apply the changes that come out of customer feedback. To check its work, an agent opens the file in a headless browser and clicks through it. No screenshots are made or kept: the team sees the screens by opening the file in a browser.
 - **The team** agrees on the user stories, asks for changes to them with comments in the user stories document, shows the mockup to customers, and turns their feedback into changed user stories.
 
 ## Scope
@@ -23,13 +23,14 @@ The mockup has a second purpose: once the customers agree on it, it is the refer
 - **Clickable.** Every button, link, and menu item leads somewhere. Moving between screens does not reload the page. Each screen has its own address in the URL hash (for example `#/challenges`), so the browser's back button works and a link to one screen can be shared. Forms accept input and show a believable result (for example a confirmation), but nothing is saved: reloading the page returns to the starting state.
 - **Hardcoded sample data.** Every field shows a believable made-up value: names such as John Doe and Jane Smith, companies such as Acme d.o.o., organizations such as Green Future, Lorem ipsum for longer text, and amounts in EUR. The same thing has the same values on every screen: a challenge has one name, one goal, and one progress everywhere it appears.
 - **Preview controls.** A small bar at the top of every screen, clearly set apart from the app itself, lets the person showing the mockup switch between scenarios, so customers can see the app from different sides:
-  - **Role** (a dropdown): employee, employee in a group, or corporate admin. Switching shows that role's screens and navigation. "Employee in a group" shows what depends on groups, such as the group leaderboard and challenges given to one group only.
-  - **Company** (a dropdown): small company (about 20 employees) or larger company (about 300 employees), each without groups or with groups such as departments, so four choices in total. When the chosen company has no groups, "employee in a group" cannot be chosen as the role.
-  - Every scenario has its own hardcoded data, so changing the company changes the names, numbers, groups, and leaderboards on every screen. The data still follows the rules for employee data in `plan.md` 1.9: for example, a group with fewer than 5 employees shows no statistics.
-  - The chosen role and company are part of the URL (for example `#/challenges?role=admin&company=small-groups`), so a link opens the same screen in the same scenario, and reloading keeps them.
+  - **Role** (a dropdown): employee, employee in a department, or corporate admin. An employee exists on their own, and a department is only a container for employees, so "employee" is an employee who belongs to no department, in a company with or without departments. Switching shows that role's screens and navigation. "Employee in a department" shows what depends on departments, such as the department leaderboard and the impact of the department. Group challenges, with the groups formed for them, appear in every scenario.
+  - **Company** (a dropdown): small company (about 20 employees) or larger company (about 300 employees), each without departments or with departments, so four choices in total. When the chosen company has no departments, "employee in a department" cannot be chosen as the role.
+  - Every scenario has its own hardcoded data, so changing the company changes the names, numbers, departments, groups, and leaderboards on every screen. The data still follows the rules for employee data in `plan.md` 1.9: for example, a department with fewer than 5 employees shows no statistics.
+  - The chosen role and company are part of the URL (for example `#/challenges?role=admin&company=small-departments`), so a link opens the same screen in the same scenario, and reloading keeps them. The roles are `employee`, `employee-department`, and `admin`. The companies are `small`, `small-departments`, `large`, and `large-departments`. A URL without them opens as `employee` in `small-departments`.
+- **Story references.** A screen can cover several user stories, and a story can be spread over several screens. Every screen shows the IDs of the user stories it comes from (for example `US-03` and `US-11`) in a small line, set apart from the app itself like the preview controls. Hovering over an ID, or tapping it on a phone, shows a popup with the full text of that story, so whoever looks at the screen can check it against the story. The texts are copied into the mockup from the user stories document, which stays the only source: when a story changes, its copy in the mockup changes with it.
 - **Easy to change.** The file is organized so that the changes asked for after a customer review take little work:
   - All sample data is in one data object at the top of the script, with one data set for each company scenario. Screens read their values from the data set of the chosen scenario, and no value is typed into the HTML twice. Changing a name or a number means changing it in one place.
-  - Each screen is one clearly marked block that names the user story it belongs to (for example `US-03`), in the same order as the user stories. Adding, removing, or reordering a screen touches only its own block and the route table.
+  - Each screen is one clearly marked block that names the user stories it covers (for example `US-03`, `US-11`), in about the same order as the user stories. The texts of the stories are one list in the data section. Adding, removing, or reordering a screen touches only its own block and the route table.
   - Shared parts (the header, the navigation, cards, buttons, lists) are defined once and reused by every screen.
   - Colours, fonts, and spacing are CSS variables in one place, so the look can be changed without touching the screens.
   - Comment headers divide the file into sections (styles, data, shared parts, screens, navigation), so a reader finds a part without reading the whole file.
@@ -37,8 +38,8 @@ The mockup has a second purpose: once the customers agree on it, it is the refer
   - Every shared part and every screen is a JavaScript function that takes its data as arguments (the future props) and returns its markup. It is named as the React component will be, in PascalCase, for example `ChallengeCard(challenge)` or `ChallengesScreen(data)`.
   - The sample data has the shape of the future API responses, following the response conventions in `plan.md` section 1.6, so it can become the mock data of the React application.
   - One route table maps each URL hash to its screen function, so the navigation can become the routes of the React application.
-  - The preview controls are one separate block, marked in a comment as part of the mockup only, so they are not rebuilt in the React application.
-  - A comment at the top of the file describes the flow: every screen, the user story it belongs to, and which action leads to which screen. An agent reads the flow there instead of working it out from the click handlers.
+  - The preview controls and the story references are separate blocks, marked in a comment as part of the mockup only, so they are not rebuilt in the React application.
+  - A comment at the top of the file describes the flow: every screen, the user stories it covers, and which action leads to which screen. An agent reads the flow there instead of working it out from the click handlers.
 - **Follows the product rules.** Screens follow the rules for employee data in `plan.md` 1.9. The text of the UI is in English.
 - **Works on a phone and on a computer.** The layout adapts to a narrow screen, as the real frontend will.
 
@@ -67,12 +68,13 @@ To ask for a change, a collaborator adds a comment on the part of the document i
 - [ ] `mockup/index.html` exists in the `ui` repository and opens from the disk with a double click, with no server and no internet connection
 - [ ] The browser's developer tools show no network request and no error while all screens are clicked through
 - [ ] Every user story has its screens, and every button, link, and menu item leads somewhere
+- [ ] Every screen shows the IDs of the user stories it comes from, and hovering over or tapping an ID shows the full text of the story
 - [ ] Each screen has its own URL hash, and the back button works
-- [ ] The preview controls switch between the three roles and the four company scenarios, "employee in a group" is offered only for a company with groups, and the URL keeps the chosen role and company
+- [ ] The preview controls switch between the three roles and the four company scenarios, "employee in a department" is offered only for a company with departments, and the URL keeps the chosen role and company
 - [ ] All sample data is in one data object with one data set per company scenario, and within a scenario the same thing shows the same values on every screen
-- [ ] Each screen is a separate block named after its user story, shared parts are defined once, and colours and fonts are CSS variables
+- [ ] Each screen is a separate block named after its user stories, shared parts are defined once, and colours and fonts are CSS variables
 - [ ] Every shared part and screen is a function named like its future React component, the sample data follows the response conventions of `plan.md` 1.6, one route table maps the URL hashes to the screens, and the comment at the top describes the flow
-- [ ] An agent has clicked through every screen in a headless browser and taken a screenshot of each
+- [ ] An agent has clicked through every screen in a headless browser
 - [ ] The screens follow the rules for employee data in `plan.md` 1.9
 - [ ] The layout works on a phone-sized screen and on a computer
 - [ ] The mockup was shown to customers, and their feedback is recorded as changes to the user stories

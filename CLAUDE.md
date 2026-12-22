@@ -12,8 +12,7 @@ This is the `general` repository of the Mi project (team 14).
 - `api/`: the planned API contracts between the microservices (endpoints, request and response shapes, event payloads), written before implementation. These are contract documents, not OpenAPI specs.
 - `changelog/`: a historical record of every change to the files above, one file per entry, for people (see below).
 - `scripts/`: small tools for maintaining the documents, such as `scripts/doc-hash.sh` (see "Document hashes").
-- `.claude/skills/`: skills for agents working on the planning documents, such as `resolve-user-story-comments`, which applies or answers the comments in the user stories Google Doc of Stage 1.5, and `update-mockup-from-user-stories`, which brings the mockup in `ui` up to date with that document.
-- `.claude/agents/`: subagents with a fixed role that the skills use, such as `user-stories-diff`, which runs on Haiku and returns only what changed in the user stories, and `mockup-ui-check`, which clicks through the mockup and returns only where it differs from the stories.
+- `.claude/skills/`: skills for agents working on the planning documents, such as `resolve-user-story-comments`, which applies or answers the comments in the user stories Google Doc of Stage 1.5.
 - `kind/`: the shared definition of the local Kubernetes cluster (`kind/cluster.yaml`), see `plan.md` section 1.5.
 - `charts/`: the Helm charts shared by the whole system: the umbrella chart and the resources no single service owns, such as the Gateway API `Gateway`, the Envoy Gateway configuration, and the in-cluster databases and RabbitMQ of the local cluster. Which files go here and which go into the service repositories is decided in `plan.md` section 1.10.
 - Overall project management: GitHub issues that concern the whole project (agreements, practices, estimates, design).

@@ -71,7 +71,7 @@ Change only what the stories ask for. Keep the sample data consistent in every c
 The agent that built a screen tends to see what it meant to build. So a subagent with fresh eyes goes through the UI, and you fix what it finds, in rounds:
 
 1. **Quick look yourself.** Open the changed screens once in a headless browser and fix what is plainly broken, so that a round is not spent on a page that doesn't load.
-2. **Spawn the `mockup-ui-check` subagent** (`.claude/agents/mockup-ui-check.md`), in the foreground. It runs on Haiku. If that agent type is not available in the session, spawn a general-purpose agent with the model `haiku` and the text of the agent file (without its header) as the prompt. Give it:
+2. **Spawn the `mockup-ui-check` subagent** (`.claude/agents/mockup-ui-check.md`), in the foreground. It runs on Sonnet, because comparing a screen with a story needs judgement. If that agent type is not available in the session, spawn a general-purpose agent with the model `sonnet` and the text of the agent file (without its header) as the prompt. Give it:
 
    ```
    Mockup: <absolute path of the ui clone>/mockup/index.html

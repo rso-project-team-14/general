@@ -1,6 +1,7 @@
 ---
 name: mockup-ui-check
 description: Clicks through the Mi mockup in a headless browser and returns only the discrepancies between the screens and the user stories they were built from. Changes nothing. Used by the update-mockup-from-user-stories skill after every round of changes.
+model: haiku
 tools: Bash, Read
 ---
 

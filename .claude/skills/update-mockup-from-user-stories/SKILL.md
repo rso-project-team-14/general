@@ -1,6 +1,6 @@
 ---
 name: update-mockup-from-user-stories
-description: Brings the clickable Mi mockup (mockup/index.html in the ui repository) up to date with the user stories Google Doc. A Haiku subagent finds what changed in the stories, open comments are resolved first with the resolve-user-story-comments skill, and then the changes are built into the mockup's screens. Use it whenever someone asks to update, sync, or refresh the mockup from the user stories, to apply new or changed stories to the mockup, or to check whether the mockup still matches the stories, even if they only say "the stories changed" or "is the mockup up to date?". To only go through comments, without touching the mockup, use resolve-user-story-comments instead.
+description: Brings the clickable Mi mockup (mockup/index.html in the ui repository) up to date with the user stories Google Doc. A Haiku subagent finds what changed in the stories, open comments are resolved first with the resolve-user-story-comments skill, then the changes are built into the mockup's screens, and a second subagent clicks through the UI until no discrepancy with the stories is left. Use it whenever someone asks to update, sync, or refresh the mockup from the user stories, to apply new or changed stories to the mockup, or to check whether the mockup still matches the stories, even if they only say "the stories changed" or "is the mockup up to date?". To only go through comments, without touching the mockup, use resolve-user-story-comments instead.
 ---
 
 # Update the mockup from the user stories
@@ -66,17 +66,34 @@ For every story, in the same commit:
 
 Change only what the stories ask for. Keep the sample data consistent in every company scenario, reuse the shared parts, and keep to the rules of the stage document, such as no dependencies and nothing saved.
 
-### 6. Check
+### 6. Check the UI and fix, until nothing is left
 
-1. Run step 1 again. The differences must be `NONE`.
-2. Open the file from the disk (`file://`) in a headless browser and click through every changed screen, and the screens that link to it, in each role and company scenario they appear in, on a phone-sized and a computer-sized window. Every button leads somewhere, and the console shows no error and no network request.
-3. Compare each changed screen with its story once more, part by part. The diff only proves that the text was copied, not that the screen does what it says.
+The agent that built a screen tends to see what it meant to build. So a subagent with fresh eyes goes through the UI, and you fix what it finds, in rounds:
+
+1. **Quick look yourself.** Open the changed screens once in a headless browser and fix what is plainly broken, so that a round is not spent on a page that doesn't load.
+2. **Spawn the `mockup-ui-check` subagent** (`.claude/agents/mockup-ui-check.md`), in the foreground. If that agent type is not available in the session, spawn a general-purpose agent with the text of the agent file (without its header) as the prompt. Give it:
+
+   ```
+   Mockup: <absolute path of the ui clone>/mockup/index.html
+   Stage document: <absolute path of the version you read in step 4>
+   Stories: <ID and full new text of every added or changed story>
+   Removed stories: <IDs whose screens and links must be gone, or none>
+   Reported before: <the discrepancies of the last round and what you did about each, or none>
+   ```
+
+   Do not tell it what you changed in the code or what you expect it to find. That would make it look where you already looked.
+3. **Judge each discrepancy** against the story and the plan. Fix the real ones in the mockup. If one is not real, for example because the plan forbids what it asks for, leave the screen and give the reason under "Reported before" in the next round. If a discrepancy shows that the story itself is unclear or contradicts the plan, ask the user, and do not guess.
+4. **Repeat from 2 with a new subagent** after every round in which you changed the mockup, because a fix can break another screen. Stop when a round answers `NO DISCREPANCIES`, or only repeats findings you have already rejected with a reason.
+
+If the same discrepancy is still there after three rounds, stop and show it to the user with what you tried: another round of the same is unlikely to solve it. An answer that starts with `FAILED`, or lists something under `Not checked`, is not a pass: fix the cause and run the round again, or tell the user what stayed unchecked.
+
+At the end, run step 1 again. The differences must be `NONE`. That only proves that the texts were copied. The rounds above prove that the screens do what the texts say.
 
 ### 7. Commit and report
 
 Commit in `ui`, on the branch the session is told to use, started from the branch that has the mockup. Push it as the session's rules allow. Do not open a pull request unless the user asks.
 
-End with a short table: the story, what changed in it, and what changed in the mockup. Then list what the user still has to do, such as comment replies to paste, a plan change to review, or a story that was left out.
+End with a short table: the story, what changed in it, and what changed in the mockup. Say how many rounds of checking it took, what they found, and which discrepancies you rejected and why. Then list what the user still has to do, such as comment replies to paste, a plan change to review, or a story that was left out.
 
 ## Check only
 
